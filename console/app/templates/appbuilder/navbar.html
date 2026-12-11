@@ -1,0 +1,34 @@
+{# The sidebar (baselayout.html puts it in <aside class="nc-sidebar">). Top to bottom:
+   the menu; a separator; Configuration and Security; the user. From nc-inflator. #}
+{% import 'appbuilder/sidebar_menu.html' as sm %}
+{% set menu = appbuilder.menu %}
+{% set bottom = ['Configuration', 'Security'] %}
+
+<ul class="nc-nav nc-nav-top">
+  {% for item in menu.get_list() if item.name not in bottom %}
+    {{ sm.render(item) }}
+  {% endfor %}
+</ul>
+
+<ul class="nc-nav nc-nav-bottom">
+  {% for name in bottom %}
+    {% for item in menu.get_list() if item.name == name %}
+      {{ sm.render(item) }}
+    {% endfor %}
+  {% endfor %}
+  {% if not current_user.is_anonymous %}
+  <li class="nc-user">
+    <button type="button" class="nc-section-toggle" aria-expanded="false">
+      <span class="nc-user-avatar">{{ (g.user.username or '?')[:2] | upper }}</span>
+      <span class="nc-user-name">{{ g.user.username }}</span>
+      <i class="fa fa-chevron-up nc-chevron"></i>
+    </button>
+    <ul class="nc-subnav">
+      <li><a href="{{ appbuilder.get_url_for_userinfo }}"><i class="fa fa-fw fa-user"></i>{{ _("Profile") }}</a></li>
+      <li><a href="{{ appbuilder.get_url_for_logout }}"><i class="fa fa-fw fa-sign-out"></i>{{ _("Logout") }}</a></li>
+    </ul>
+  </li>
+  {% else %}
+  <li><a href="{{ appbuilder.get_url_for_login }}"><i class="fa fa-fw fa-sign-in"></i>{{ _("Login") }}</a></li>
+  {% endif %}
+</ul>

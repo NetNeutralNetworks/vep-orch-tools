@@ -1,0 +1,15 @@
+[Unit]
+Description=[ NCUBED ] keep the web ports closed on the VEP tunnel
+# After Docker: the DOCKER-USER chain is its. Docker leaves that chain's rules alone
+# when it restarts.
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/ncubed/servers/vep-console/app/deploy/wg-guard.sh add
+ExecStop=/opt/ncubed/servers/vep-console/app/deploy/wg-guard.sh remove
+
+[Install]
+WantedBy=multi-user.target

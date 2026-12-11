@@ -1,0 +1,356 @@
+/* vep-console components: one look for every page.
+ *
+ * Loaded after ncubed.css and sidebar.css, before a theme's stylesheets. Every
+ * colour comes from the theme variables, so Configuration -> Appearance and the
+ * themes still apply. Rules of thumb:
+ *   - The page title is in the header (baselayout). Content starts with cards.
+ *   - A card is .panel (FAB's and ours alike): a neutral heading, a teal stripe.
+ *   - One table style for FAB lists, show pages, DataTables and our own tables.
+ *   - Actions sit at the top right of what they act on (.nc-toolbar, .nc-actions).
+ */
+:root {
+  --nc-surface: #fffdf8;
+  --nc-surface-2: color-mix(in srgb, var(--nc-bg) 55%, #fff);
+  --nc-ink: #22333c;
+  --nc-ink-muted: #5c6f7a;
+  --nc-line: color-mix(in srgb, var(--nc-dark) 13%, transparent);
+  --nc-radius: 6px;
+  --nc-gap: 20px;
+}
+
+/* ---------- Typography ---------- */
+body { font-size: 14px; line-height: 1.5; color: var(--nc-ink); }
+.nc-main h1 { font-size: 24px; font-weight: 800; letter-spacing: 0.3px; margin: 0 0 14px; }
+.nc-main h2 { font-size: 20px; font-weight: 700; margin: 26px 0 12px; }
+.nc-main h3 { font-size: 16px; font-weight: 700; margin: 22px 0 10px; }
+.nc-main h4 { font-size: 14px; font-weight: 700; }
+.nc-main h1:first-child, .nc-main h2:first-child, .nc-main h3:first-child { margin-top: 0; }
+.text-muted, .help-block { color: var(--nc-ink-muted); }
+.help-block { font-size: 12.5px; margin-top: 4px; }
+code { font-size: 12.5px; padding: 1px 5px; border-radius: 3px;
+       background: color-mix(in srgb, var(--nc-magenta) 7%, transparent); }
+.nc-lead { font-size: 15px; color: var(--nc-ink-muted); margin: 0 0 var(--nc-gap); max-width: 900px; }
+.nc-page > :last-child { margin-bottom: 0; }
+
+/* ---------- Cards ---------- */
+.panel, .nc-card, .well {
+  background: var(--nc-surface); border: 1px solid var(--nc-line);
+  border-radius: var(--nc-radius); box-shadow: 0 1px 3px rgba(20, 40, 50, 0.06);
+  margin-bottom: var(--nc-gap);
+}
+.panel-heading, .panel-default > .panel-heading, .nc-card-header {
+  background: var(--nc-surface-2); color: var(--nc-dark);
+  border-bottom: 1px solid var(--nc-line); border-left: 3px solid var(--nc-teal);
+  border-radius: var(--nc-radius) var(--nc-radius) 0 0; padding: 11px 16px;
+}
+.panel-title, .panel-heading h3, .panel-heading h4, .nc-card-header h4 {
+  margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+  color: var(--nc-dark);
+}
+.panel-body { padding: 16px; }
+.panel-footer { background: var(--nc-surface-2); border-top: 1px solid var(--nc-line); }
+
+/* FAB's list/show/edit pages repeat the page title in a primary panel heading;
+ * the header has it already. Its panel becomes a plain card. */
+.panel-primary { border-color: var(--nc-line); }
+.panel-primary > .panel-heading { display: none; }
+
+/* ---------- Toolbars and actions ---------- */
+.nc-toolbar, .list-search-container + .well, .well.well-sm {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.nc-toolbar { margin-bottom: 14px; }
+.nc-toolbar .nc-toolbar-end, .nc-actions { margin-left: auto; }
+.nc-actions { display: flex; justify-content: flex-end; gap: 8px; margin: 0 0 var(--nc-gap); }
+.nc-inline-form { display: inline-flex; align-items: center; gap: 6px; margin: 0 4px 0 0; }
+.nc-col-actions { text-align: right; white-space: nowrap; width: 1%; }
+
+/* ---------- Buttons ---------- */
+.btn { font-weight: 600; font-size: 13px; border-radius: var(--nc-radius); letter-spacing: 0.2px; }
+.btn-sm, .btn-xs { font-size: 12px; }
+.btn-primary { background: var(--nc-magenta); border-color: var(--nc-magenta); }
+.btn-primary:hover, .btn-primary:focus {
+  background: color-mix(in srgb, var(--nc-magenta) 85%, #000);
+  border-color: color-mix(in srgb, var(--nc-magenta) 85%, #000);
+}
+.btn-default { background: var(--nc-surface); border-color: var(--nc-line); color: var(--nc-dark); }
+.btn-default:hover, .btn-default:focus { background: var(--nc-surface-2); border-color: var(--nc-teal); }
+.btn:focus-visible { outline: 2px solid var(--nc-magenta); outline-offset: 2px; }
+
+/* ---------- Tables ---------- */
+.table { margin-bottom: 0; background: transparent; font-size: 13.5px; }
+.table > thead > tr > th {
+  background: var(--nc-surface-2); color: var(--nc-ink-muted);
+  font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+  border-bottom: 1px solid var(--nc-line); border-top: 0; padding: 10px 12px; white-space: nowrap;
+}
+.table > thead > tr > th a { color: var(--nc-ink-muted); }
+.table > thead > tr > th a:hover { color: var(--nc-magenta); }
+.table > tbody > tr > td, .table > tbody > tr > th {
+  border-top: 1px solid var(--nc-line); padding: 9px 12px; vertical-align: middle;
+}
+.table > tbody > tr:first-child > td, .table > tbody > tr:first-child > th { border-top: 0; }
+.table-hover > tbody > tr:hover, .table > tbody > tr:hover { background: color-mix(in srgb, var(--nc-teal) 6%, transparent); }
+.table-bordered, .table-bordered > tbody > tr > td, .table-bordered > tbody > tr > th,
+.table-bordered > thead > tr > th { border-left: 0; border-right: 0; }
+.table-bordered { border: 0; }
+/* Show pages: the label column */
+.table > tbody > tr > th, .show-table th, .table-bordered > tbody > tr > td:first-child:not(:only-child) > b {
+  color: var(--nc-ink-muted); font-weight: 600; font-size: 12.5px; width: 22%;
+}
+.table-responsive { border: 0; }
+/* A table directly in a card fills it edge to edge */
+.panel > .table, .panel > .table-responsive > .table, .panel-body > .table:only-child { margin: 0; }
+
+/* DataTables 2 (summary, scheduled jobs, backups): the same table, in a card,
+ * with its controls in a toolbar above and the pager below. */
+div.dt-container {
+  background: var(--nc-surface); border: 1px solid var(--nc-line); border-radius: var(--nc-radius);
+  padding: 12px 14px; box-shadow: 0 1px 3px rgba(20, 40, 50, 0.06); margin-bottom: var(--nc-gap);
+  font-size: 13px; color: var(--nc-ink-muted);
+}
+div.dt-container .dt-layout-row { margin: 0; }
+div.dt-container .dt-layout-row:first-child { margin-bottom: 10px; }
+div.dt-container .dt-layout-row:last-child { margin-top: 10px; }
+div.dt-container .dt-search input, div.dt-container .dt-length select {
+  border: 1px solid var(--nc-line); border-radius: var(--nc-radius); padding: 5px 9px;
+  background: #fff; font-size: 13px; color: var(--nc-ink);
+}
+div.dt-container .dt-search input:focus { outline: none; border-color: var(--nc-magenta);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nc-magenta) 18%, transparent); }
+div.dt-container .dt-paging .dt-paging-button {
+  min-width: 30px; padding: 4px 9px !important; margin-left: 3px; border-radius: var(--nc-radius);
+  border: 1px solid var(--nc-line) !important; background: var(--nc-surface) !important;
+  color: var(--nc-dark) !important; font-size: 12.5px;
+}
+div.dt-container .dt-paging .dt-paging-button.current,
+div.dt-container .dt-paging .dt-paging-button.current:hover {
+  background: var(--nc-dark) !important; border-color: var(--nc-dark) !important; color: #fff !important;
+}
+div.dt-container .dt-paging .dt-paging-button:hover:not(.disabled) {
+  background: var(--nc-surface-2) !important; color: var(--nc-dark) !important;
+}
+table.dataTable { width: 100% !important; border-collapse: collapse !important; }
+table.dataTable > thead > tr > th { border-bottom: 1px solid var(--nc-line) !important; }
+table.dataTable > tbody > tr > td { border-top: 1px solid var(--nc-line); }
+
+/* FAB pagination and record count */
+.pagination > li > a, .pagination > li > span { color: var(--nc-dark); border-color: var(--nc-line); }
+.pagination > .active > a, .pagination > .active > span { background: var(--nc-dark); border-color: var(--nc-dark); }
+
+/* ---------- Forms ---------- */
+.form-group label, .nc-label { font-weight: 600; font-size: 13px; color: var(--nc-dark); margin-bottom: 5px; display: block; }
+.checkbox label { font-weight: 500; display: inline; }
+.form-control { border-radius: var(--nc-radius); border-color: var(--nc-line); box-shadow: none; font-size: 14px; }
+.form-control:focus { border-color: var(--nc-magenta);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--nc-magenta) 18%, transparent); }
+.nc-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 24px; }
+fieldset.nc-theme-options { margin-top: 18px; padding-top: 6px; border-top: 1px solid var(--nc-line); }
+fieldset.nc-theme-options legend { font-size: 12px; font-weight: 700; letter-spacing: 1.2px;
+  text-transform: uppercase; color: var(--nc-ink-muted); border: 0; margin: 10px 0 12px; width: auto; }
+.nc-color { height: 38px; padding: 3px; }
+.nc-file { display: inline-block; font-size: 12.5px; max-width: 230px; }
+.nc-bg-thumb { height: 42px; border-radius: 4px; border: 1px solid var(--nc-line); }
+
+/* Choice cards (radio buttons that look like cards) */
+.nc-choice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 6px; }
+.nc-choice { position: relative; margin: 0; cursor: pointer; font-weight: 400; }
+.nc-choice input { position: absolute; opacity: 0; }
+.nc-choice-body {
+  display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 14px;
+  border: 1px solid var(--nc-line); border-radius: var(--nc-radius); background: var(--nc-surface);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.nc-choice-body strong { font-size: 14px; color: var(--nc-dark); }
+.nc-choice-body small { font-size: 12px; color: var(--nc-ink-muted); line-height: 1.4; }
+.nc-choice-dark { background: var(--nc-dark); }
+.nc-choice-dark strong { color: #fff; }
+.nc-choice-dark small { color: #b7c9d0; }
+.nc-choice input:checked + .nc-choice-body {
+  border-color: var(--nc-magenta); box-shadow: 0 0 0 2px color-mix(in srgb, var(--nc-magenta) 35%, transparent);
+}
+.nc-choice input:focus-visible + .nc-choice-body { outline: 2px solid var(--nc-magenta); outline-offset: 2px; }
+.nc-swatches { display: flex; gap: 4px; }
+.nc-swatches span { width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.12); }
+
+/* ---------- Status, alerts, misc ---------- */
+.alert { border-radius: var(--nc-radius); border-width: 0 0 0 4px; }
+.label, .badge { font-weight: 600; letter-spacing: 0.3px; }
+.list-group-item { border-color: var(--nc-line); }
+.list-group-item.active, .list-group-item.active:hover, .list-group-item.active:focus {
+  background: var(--nc-dark); border-color: var(--nc-dark); color: #fff;
+}
+.nc-stat { display: flex; flex-direction: column; }
+.nc-stat-value { font-size: 26px; font-weight: 800; color: var(--nc-dark); line-height: 1.1; }
+.nc-stat-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--nc-ink-muted); }
+
+/* DataTables controls sit inline: "[10] entries per page", "Search: [...]" */
+div.dt-container .dt-length, div.dt-container .dt-search { display: flex; align-items: center; gap: 6px; }
+div.dt-container .dt-length select, div.dt-container .dt-search input {
+  display: inline-block; width: auto; margin: 0;
+}
+div.dt-container .dt-search input { min-width: 220px; }
+div.dt-container label { display: inline; margin: 0; font-weight: 500; font-size: 12.5px; color: var(--nc-ink-muted); }
+
+/* Overview figures */
+.nc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 14px; margin-bottom: var(--nc-gap); }
+.nc-stat-card {
+  display: flex; flex-direction: column; gap: 4px; padding: 14px 16px;
+  background: var(--nc-surface); border: 1px solid var(--nc-line); border-radius: var(--nc-radius);
+  border-left: 3px solid var(--nc-teal); box-shadow: 0 1px 3px rgba(20, 40, 50, 0.06);
+}
+.nc-stat-card .nc-stat-value { font-size: 28px; font-weight: 800; color: var(--nc-dark); line-height: 1.1; }
+.nc-stat-card .nc-stat-label { font-size: 11px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: var(--nc-ink-muted); }
+.nc-stat-card.nc-stat-busy { border-left-color: var(--nc-magenta); }
+.nc-stat-card.nc-stat-alert { border-left-color: var(--nc-orange); }
+.nc-stat-card.nc-stat-alert .nc-stat-value { color: var(--nc-orange); }
+.nc-stat-card.nc-stat-warn { border-left-color: #e0b100; }
+a.nc-stat-card, a.nc-stat-card:hover, a.nc-stat-card:focus { text-decoration: none; }
+a.nc-stat-card { transition: box-shadow .15s, transform .15s; }
+a.nc-stat-card:hover, a.nc-stat-card:focus-visible {
+  box-shadow: 0 4px 12px rgba(20, 40, 50, 0.14); transform: translateY(-1px);
+}
+a.nc-plain-link, a.nc-plain-link:hover { color: inherit; text-decoration: none; }
+.panel-heading:has(.nc-panel-link) { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.panel-heading .nc-panel-link { font-size: 12px; font-weight: 600; }
+
+/* ---------- Column filters (js/column-filters.js) ---------- */
+th.nc-colfilter-th { white-space: nowrap; }
+th.nc-colfilter-th > a { color: inherit; }
+.nc-sort-idle { opacity: 0.35; }
+.nc-colfilter-btn {
+  display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 2px 5px;
+  border: 1px solid transparent; border-radius: 4px; background: transparent;
+  color: var(--nc-ink-muted); font-size: 11px; line-height: 1; cursor: pointer; vertical-align: middle;
+  opacity: 0.55;
+}
+th:hover .nc-colfilter-btn, .nc-colfilter-btn:focus { opacity: 1; }
+.nc-colfilter-btn:hover, .nc-colfilter-btn:focus-visible {
+  border-color: var(--nc-line); background: var(--nc-surface); color: var(--nc-dark); outline: none;
+}
+.nc-colfilter-btn.nc-colfilter-on { opacity: 1; color: #fff; background: var(--nc-magenta); border-color: var(--nc-magenta); }
+.nc-colfilter-count { font-weight: 700; font-size: 10px; }
+.nc-colfilter-pop {
+  position: absolute; z-index: 2000; width: 340px; padding: 12px;
+  background: var(--nc-surface); color: var(--nc-ink); border: 1px solid var(--nc-line);
+  border-top: 3px solid var(--nc-teal); border-radius: var(--nc-radius);
+  box-shadow: 0 8px 24px rgba(20, 40, 50, 0.18); font-size: 13px; text-transform: none; letter-spacing: 0;
+}
+.nc-colfilter-title { font-weight: 700; color: var(--nc-dark); margin-bottom: 4px; }
+.nc-colfilter-hint { font-size: 12px; color: var(--nc-ink-muted); margin-bottom: 6px; }
+.nc-colfilter-mode { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-size: 12.5px; }
+.nc-colfilter-mode label { margin: 0 10px 0 0; font-weight: 500; }
+.nc-colfilter-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.nc-colfilter-row { display: grid; grid-template-columns: 130px 1fr 22px; gap: 6px; align-items: center; }
+.nc-colfilter-row .form-control { height: 30px; padding: 4px 8px; font-size: 13px; }
+.nc-colfilter-remove { font-size: 16px; line-height: 1; padding: 0; color: var(--nc-ink-muted); }
+.nc-colfilter-actions { display: flex; align-items: center; gap: 6px; }
+.nc-colfilter-spacer { flex: 1; }
+
+/* ---------- Tabs (the host page's cublets) ---------- */
+.nc-tabs { border-bottom: 1px solid var(--nc-line); margin: var(--nc-gap) 0 0; }
+.nc-tabs > li > a {
+  color: var(--nc-ink-muted); font-weight: 600; font-size: 13px; border-radius: var(--nc-radius) var(--nc-radius) 0 0;
+  margin-right: 4px; padding: 9px 16px;
+}
+.nc-tabs > li > a:hover { background: var(--nc-surface-2); border-color: transparent; color: var(--nc-dark); }
+.nc-tabs > li.active > a, .nc-tabs > li.active > a:hover, .nc-tabs > li.active > a:focus {
+  color: var(--nc-dark); background: var(--nc-surface); border: 1px solid var(--nc-line);
+  border-bottom-color: var(--nc-surface); box-shadow: inset 0 3px 0 var(--nc-magenta);
+}
+.nc-tabs > li > a.nc-tab-busy::after {
+  content: ""; display: inline-block; width: 8px; height: 8px; margin-left: 7px; border-radius: 50%;
+  background: var(--nc-magenta); animation: nc-tab-pulse 1.2s ease-in-out infinite; vertical-align: middle;
+}
+@keyframes nc-tab-pulse { 50% { opacity: 0.25; } }
+/* The card meets the tabs' line by position, not by a negative margin: a margin made it
+   overlap the (floated) tabs when a zoomed browser draws that line thinner than 1px,
+   and a card that overlaps a float is moved beside it: half as wide, right of the tabs. */
+.nc-tab-content { clear: both; }
+.nc-tab-content > .tab-pane > .nc-card { border-top-left-radius: 0; position: relative; top: -1px; }
+
+/* Rows that open a show page when clicked (js/row-links.js) */
+.nc-main tbody tr[data-href], .nc-main tbody tr:has(a[href*="/show/"]) { cursor: pointer; }
+
+/* ---------- Status LEDs (host page, app/host_status.py) ---------- */
+.nc-leds { list-style: none; margin: 0; padding: 0; display: grid;
+           grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px; }
+.nc-led-item { display: flex; align-items: baseline; gap: 8px; padding: 4px 0; }
+.nc-led { width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px; align-self: center;
+          background: var(--nc-ink-muted); box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.04); }
+.nc-led-ok { background: #2fbf71; box-shadow: 0 0 6px rgba(47, 191, 113, 0.7); }
+.nc-led-down { background: var(--nc-orange); box-shadow: 0 0 6px rgba(240, 90, 40, 0.6); }
+.nc-led-off { background: transparent; border: 2px solid var(--nc-ink-muted); }
+.nc-led-bad { background: #d9363e; box-shadow: 0 0 6px rgba(217, 54, 62, 0.7); }
+.nc-led-pair { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
+.nc-led-pair .nc-led { display: inline-block; }
+.nc-led-name { font-weight: 600; }
+.nc-led-cublet { text-transform: capitalize; }
+.nc-led-detail { color: var(--nc-ink-muted); font-size: 12px; }
+
+/* ---------- Host page: details beside the status, the same height ---------- */
+.nc-equal-row { display: flex; flex-wrap: wrap; }
+.nc-equal-row > [class*="col-"] { display: flex; flex-direction: column; }
+.nc-equal-row > [class*="col-"] > .panel { flex: 1; }
+.nc-props { display: grid; grid-template-columns: minmax(110px, max-content) 1fr;
+            gap: 8px 16px; margin: 0; }
+.nc-props dt { font-weight: 600; }
+.nc-props dd { margin: 0; color: var(--nc-ink); word-break: break-word; }
+.nc-equal-row .panel-heading { min-height: 40px; display: flex; align-items: center; }
+
+/* The Copy button beside a list row's show/edit/delete (widgets/list.html). */
+.nc-row-buttons { display: flex; gap: 4px; justify-content: center; align-items: center; }
+.nc-row-copy { margin: 0; }
+
+/* ---------- Overview: Hosts and Tasks on the left, Logged top right ---------- */
+.nc-overview {
+  display: grid; gap: 0 var(--nc-gap);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas: "hosts logged" "customer customer" "tasks tasks";
+  align-items: start;
+}
+/* Hosts and Logged: as wide and as high as each other. */
+.nc-overview-hosts, .nc-overview-logged { align-self: stretch; }
+.nc-overview-hosts { grid-area: hosts; }
+.nc-overview-logged { grid-area: logged; }
+.nc-overview-customer { grid-area: customer; }
+.nc-overview-tasks { grid-area: tasks; }
+.nc-stats.nc-stats-inline { margin-bottom: 0; }
+.nc-logged td, .nc-logged th { padding-top: 9px !important; padding-bottom: 9px !important; }
+@media (max-width: 900px) {
+  .nc-overview { grid-template-columns: minmax(0, 1fr);
+                 grid-template-areas: "hosts" "logged" "customer" "tasks"; }
+}
+
+/* Maintenance pages that are up (templates/_maintenance_banner.html, app/maintenance_page.py). */
+.nc-maintenance-bar { margin-bottom: 14px; }
+.nc-maintenance-item { display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+                       margin-bottom: 6px; padding: 8px 12px; }
+.nc-maintenance-actions { margin-left: auto; display: flex; gap: 6px; align-items: center; }
+.nc-maintenance-actions form { margin: 0; }
+.nc-maint-countdown { font-variant-numeric: tabular-nums; }
+
+/* ---------- vep-console additions (everything above is nc-inflator's) ---------- */
+.nc-small { font-size: 12px; }
+.nc-note { font-size: 12px; font-weight: 600; color: #b5391f; }
+.nc-stat-card.nc-stat-on { border-left-color: var(--nc-magenta);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--nc-magenta) 35%, transparent); }
+.nc-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center;
+  font-size: 12.5px; color: var(--nc-ink-muted); padding: 10px 16px; }
+/* WAN uplinks: the label carries the uplink, the shape of the chip its state. */
+.nc-wan { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 22px;
+  margin-right: 4px; border-radius: 4px; font-size: 10.5px; font-weight: 700; }
+.nc-wan-up { background: #2fbf71; color: #fff; }
+.nc-wan-down { background: var(--nc-surface); color: #b5391f; border: 2px solid var(--nc-orange);
+  text-decoration: line-through; }
+.nc-wan-nolink { color: var(--nc-ink-muted); border: 1px dashed var(--nc-ink-muted); }
+/* Rollout progress: the loader's gradient while it runs. */
+.nc-bar { height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.08); overflow: hidden; }
+.nc-bar > i { display: block; height: 100%; border-radius: 3px; background: var(--nc-teal); transition: width .5s; }
+.nc-bar-run > i { background: linear-gradient(-79.25deg, var(--nc-magenta) 0%, var(--nc-teal) 50%, var(--nc-magenta) 100%);
+  background-size: 200% 100%; animation: nc-bar-run 1.5s linear infinite; }
+@keyframes nc-bar-run { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .nc-bar-run > i { animation: none; } }
+/* A choice card that is a link (the device page's actions). */
+a.nc-choice, a.nc-choice:hover { display: block; text-decoration: none; }
+a.nc-choice:hover .nc-choice-body { border-color: var(--nc-teal); }

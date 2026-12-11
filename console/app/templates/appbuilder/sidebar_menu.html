@@ -1,0 +1,39 @@
+{# One menu entry of the sidebar: a link, or a section (FAB category) that folds
+   open. Same visibility rules as FAB's own navbar_menu (is_menu_visible). #}
+{% macro link(item) %}
+  <a href="{{ item.get_url() }}">
+    <i class="fa fa-fw {{ item.icon or 'fa-angle-right' }}"></i>{{ _(item.label) }}
+  </a>
+{% endmacro %}
+
+{% macro render(item, extra_class='') %}
+  {% if item | is_menu_visible %}
+    {% if item.childs %}
+      {% set visible = [] %}
+      {% for child in item.childs if child and child.name != '-' and child.href != '#nc-heading' and child | is_menu_visible %}
+        {% set _ = visible.append(child) %}
+      {% endfor %}
+      {% if visible %}
+      <li class="nc-section {{ extra_class }}">
+        <button type="button" class="nc-section-toggle" aria-expanded="false">
+          <i class="fa fa-fw {{ item.icon or 'fa-folder-o' }}"></i>{{ _(item.label) }}
+          <i class="fa fa-chevron-down nc-chevron"></i>
+        </button>
+        <ul class="nc-subnav">
+          {% for child in item.childs if child %}
+            {% if child.name == '-' %}
+              {% if not loop.last %}<li class="nc-divider" role="separator"></li>{% endif %}
+            {% elif child.href == '#nc-heading' %}
+              {% if child | is_menu_visible %}<li class="nc-subnav-heading">{{ _(child.label) }}</li>{% endif %}
+            {% elif child | is_menu_visible %}
+              <li>{{ link(child) }}</li>
+            {% endif %}
+          {% endfor %}
+        </ul>
+      </li>
+      {% endif %}
+    {% else %}
+      <li class="{{ extra_class }}">{{ link(item) }}</li>
+    {% endif %}
+  {% endif %}
+{% endmacro %}

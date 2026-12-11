@@ -1,0 +1,36 @@
+{# Small pieces the pages share. #}
+
+{# How long ago, from a naive UTC datetime. #}
+{% macro ago(when, now) -%}
+  {%- if not when -%}<span class="text-muted">never</span>
+  {%- else -%}{% set s = (now - when).total_seconds() | int %}
+    {%- if s < 90 -%}now{%- elif s < 5400 -%}{{ (s / 60) | round | int }} min ago
+    {%- elif s < 172800 -%}{{ (s / 3600) | round | int }} h ago
+    {%- else -%}{{ (s / 86400) | round | int }} d ago{%- endif -%}
+  {%- endif -%}
+{%- endmacro %}
+
+{# Orchestration: reachable from here, and what the device itself reports. #}
+{% macro orch(device) -%}
+  {%- if not device.reachable -%}<span class="nc-led-pair"><span class="nc-led nc-led-bad"></span>Offline</span>
+  {%- elif device.orch_status == 'PARTIAL' -%}<span class="nc-led-pair"><span class="nc-led nc-led-down"></span>Partial</span>
+  {%- elif device.orch_status in ('DISCONNECTED', 'NO SERVER') -%}<span class="nc-led-pair"><span class="nc-led nc-led-down"></span>{{ device.orch_status | capitalize }}</span>
+  {%- elif device.facts_at -%}<span class="nc-led-pair"><span class="nc-led nc-led-ok"></span>Connected</span>
+  {%- else -%}<span class="nc-led-pair"><span class="nc-led nc-led-off"></span>Not read yet</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro wan(device) -%}
+  {%- for name, state in (device.wan or {}) | dictsort -%}
+    <span class="nc-wan nc-wan-{{ state }}" title="{{ name }}: {{ {'up': 'internet reachable', 'down': 'link up, no internet', 'nolink': 'no link'}[state] }}">{{ name | replace('WAN', 'W') }}</span>
+  {%- else -%}<span class="text-muted">–</span>
+  {%- endfor -%}
+{%- endmacro %}
+
+{% macro task_status(task) -%}
+  <span class="nc-status-{{ task.status.value }}">{{ task.status.value | replace('_', ' ') }}</span>
+{%- endmacro %}
+
+{% macro bar(percent, running=False) -%}
+  <div class="nc-bar{{ ' nc-bar-run' if running }}"><i style="width: {{ percent }}%"></i></div>
+{%- endmacro %}

@@ -1,0 +1,23 @@
+{% extends "appbuilder/base.html" %}
+{# Authentik sent the browser here with the ID token in the URL fragment, which no
+   server ever sees. oidc-callback.js posts it to /oidc/complete. #}
+{% block content %}
+<div class="nc-page">
+  <section class="panel panel-default" style="max-width: 520px">
+    <div class="panel-heading"><h3 class="panel-title">Signing in</h3></div>
+    <div class="panel-body">
+      <p id="ncOidcText" style="margin: 0">Finishing the sign-in…</p>
+      <noscript><p style="margin: 10px 0 0">Signing in needs JavaScript.</p></noscript>
+      <form method="post" action="{{ url_for('OidcAuthView.complete') }}" id="ncOidcForm"
+            data-failed="{{ url_for('OidcAuthView.failed') }}" data-login="{{ url_for('OidcAuthView.login') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="id_token"><input type="hidden" name="state">
+      </form>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block tail_js %}
+{{ super() }}
+<script src="{{ url_for('static', filename='js/oidc-callback.js') }}"></script>
+{% endblock %}

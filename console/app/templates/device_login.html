@@ -1,0 +1,26 @@
+{% extends "appbuilder/base.html" %}
+
+{% block content %}
+<div class="nc-page">
+<section class="panel panel-default" style="max-width: 640px">
+  <div class="panel-heading"><h3 class="panel-title">Device login</h3></div>
+  <div class="panel-body">
+    <p class="nc-lead">The account the worker signs in with on every VEP. It is stored encrypted and only the worker uses it; it is never shown again here.</p>
+    <form method="post" action="{{ url_for('DeviceLoginView.save') }}" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="ncUser">User name</label>
+        <input class="form-control" id="ncUser" name="user" value="{{ user }}" required>
+      </div>
+      <div class="form-group">
+        <label for="ncPassword">Password</label>
+        <input class="form-control" id="ncPassword" name="password" type="password" autocomplete="new-password"
+               {{ 'required' if not has_password }}>
+        <p class="help-block">{% if has_password %}A password is stored. Leave this empty to keep it.{% else %}No password is stored yet: no task can run until one is.{% endif %}</p>
+      </div>
+      <button class="btn btn-primary" type="submit">Save</button>
+    </form>
+  </div>
+</section>
+</div>
+{% endblock %}

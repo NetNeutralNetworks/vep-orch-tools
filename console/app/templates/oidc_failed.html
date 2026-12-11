@@ -1,0 +1,12 @@
+{% extends "appbuilder/base.html" %}
+{% block content %}
+<div class="nc-page">
+  <section class="panel panel-default" style="max-width: 520px">
+    <div class="panel-heading"><h3 class="panel-title">Not signed in</h3></div>
+    <div class="panel-body">
+      <p>{{ reason }}</p>
+      <a class="btn btn-primary" href="{{ url_for('OidcAuthView.login') }}">Try again</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "appbuilder/base.html" %}
+{% import "_macros.html" as m %}
+
+{# One GET form: changing the action or an option loads the page again with the new
+   pre-check. Nothing runs until the POST form at the bottom. #}
+{% block content %}
+<div class="nc-page">
+<form method="get" action="{{ url_for('FleetView.action') }}" id="ncChoose">
+  {% for id in ids %}<input type="hidden" name="id" value="{{ id }}">{% endfor %}
+  <section class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">1 · Choose the action</h3></div>
+    <div class="panel-body">
+      <div class="nc-choice-grid">
+        {% for a in actions %}
+        <label class="nc-choice">
+          <input type="radio" name="action" value="{{ a.id }}"{{ ' checked' if a.id == action.id }} onchange="this.form.submit()">
+          <span class="nc-choice-body"><strong>{{ a.name }}</strong><small>{{ a.risk_label }}</small></span>
+        </label>
+        {% endfor %}
+      </div>
+      <p style="margin: 14px 0 0">{{ action.description }}</p>
+      <p class="help-block">Takes over from {{ action.replaces }}.</p>
+      <div class="alert alert-warning" style="margin: 12px 0 0">{{ action.effect }}</div>
+
+      <div class="nc-form-grid" style="margin-top: 14px">
+        {% if action.id == 'update_ncubed' %}
+        <div class="form-group">
+          <label for="ncVersion">Update version</label>
+          <select class="form-control" id="ncVersion" name="version" onchange="this.form.submit()">
+            {% for v in versions %}<option value="{{ v.version }}"{{ ' selected' if v.version == params.version }}>{{ v.version }}{{ ' (latest)' if loop.first }}</option>{% endfor %}
+          </select>
+        </div>
+        {% endif %}
+        {% if action.id == 'upgrade_packages' %}
+        <div class="checkbox"><label><input type="checkbox" name="reboot" value="1"{{ ' checked' if params.reboot }} onchange="this.form.submit()"> Reboot when the upgrade has finished</label></div>
+        {% endif %}
+        {% if multiple %}
+        <div>
+          <input type="hidden" name="batched" value="0"><input type="hidden" name="ordered" value="0">
+          <div class="checkbox"><label><input type="checkbox" name="batched" value="1"{{ ' checked' if batched }} onchange="this.form.submit()"> Roll out in batches: 1 device, then 5, then 30 at a time. A failure halts the next batches.</label></div>
+          <div class="checkbox"><label><input type="checkbox" name="ordered" value="1"{{ ' checked' if ordered }} onchange="this.form.submit()"> Cluster secondaries first, primaries last</label></div>
+        </div>
+        {% endif %}
+      </div>
+      <noscript><button class="btn btn-default" type="submit">Update the pre-check</button></noscript>
+    </div>
+  </section>
+</form>
+
+<section class="panel panel-default">
+  <div class="panel-heading"><h3 class="panel-title">2 · Pre-check: {{ will_run }} will run, {{ skipped }} skipped</h3></div>
+  <table class="table" data-nc-norowlink>
+    <thead><tr><th>Device</th><th>Cluster</th>{% if multiple %}<th>Batch</th>{% endif %}<th>Pre-check</th></tr></thead>
+    <tbody>
+    {% for device, batch, reason in planned %}
+      <tr>
+        <td><strong>{{ device.name }}</strong></td>
+        <td>{% if device.clustered %}{{ device.cluster_name }} · {{ device.cluster_role }}{% else %}Standalone{% endif %}</td>
+        {% if multiple %}<td>{{ batch or '–' }}</td>{% endif %}
+        <td>{% if reason %}<span class="nc-led-pair"><span class="nc-led nc-led-off"></span>Skipped</span> <span class="text-muted">· {{ reason }}</span>{% else %}<span class="nc-led-pair"><span class="nc-led nc-led-ok"></span>Will run</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<form method="post" action="{{ url_for('FleetView.run') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for id in ids %}<input type="hidden" name="id" value="{{ id }}">{% endfor %}
+  <input type="hidden" name="action" value="{{ action.id }}">
+  {% for key, value in params.items() %}<input type="hidden" name="{{ key }}" value="{{ (1 if value else 0) if value is boolean else value }}">{% endfor %}
+  <input type="hidden" name="batched" value="{{ 1 if batched else 0 }}">
+  <input type="hidden" name="ordered" value="{{ 1 if ordered else 0 }}">
+  <section class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">3 · Confirm</h3></div>
+    <div class="panel-body">
+      {% if not will_run %}
+      <p class="text-muted" style="margin: 0">The pre-check leaves no device to run this on.</p>
+      {% else %}
+      {% if action.risk == high %}
+      <div class="form-group" style="max-width: 520px">
+        <label for="ncConfirm">This action interrupts service. Type the number of devices ({{ will_run }}) to confirm.</label>
+        <input class="form-control" id="ncConfirm" name="confirm" inputmode="numeric" autocomplete="off" style="width: 120px" required>
+      </div>
+      {% endif %}
+      <div class="nc-toolbar" style="margin: 0">
+        <button class="btn btn-primary" type="submit">Run on {{ will_run }} device{{ 's' if will_run != 1 }}</button>
+        <a class="btn btn-default" href="{{ url_for('FleetView.index') }}">Cancel</a>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+</form>
+</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+#!/bin/bash
+case "$2" in
+  system-serial-number) hostname | md5sum | cut -c1-7 | tr a-z A-Z ;;
+  system-family) echo "VEP1400-X" ;;
+esac

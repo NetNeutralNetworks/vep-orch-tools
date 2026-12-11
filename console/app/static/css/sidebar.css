@@ -1,0 +1,168 @@
+/* vep-console shell: a full-width header and a left sidebar, as in firecube.
+ *
+ * Colours come from the theme variables in ncubed.css (Configuration -> Appearance can
+ * change them). The accelerator lines (-79.25deg, the ncubed signature) appear
+ * once: behind the whole header, brand and page title alike.
+ */
+:root {
+  --nc-dark-2: color-mix(in srgb, var(--nc-dark) 78%, #000);   /* darker band */
+  --nc-dark-3: color-mix(in srgb, var(--nc-dark) 82%, #fff);   /* hover surface */
+  --nc-sidebar-text: #cfdde2;
+  --nc-sidebar-faint: #8aa3ad;
+  --nc-sidebar-w: 250px;
+  --nc-header-h: 66px;
+  --nc-accel: repeating-linear-gradient(-79.25deg,
+      transparent 0 14px, rgba(255, 255, 255, 0.05) 14px 18px);
+}
+
+body { min-height: 100vh; }
+
+/* ---------- Header: brand (sidebar-wide) + page title ---------- */
+.nc-header {
+  position: fixed; top: 0; left: 0; right: 0; height: var(--nc-header-h);
+  z-index: 1001; display: flex; align-items: stretch;
+  background: var(--nc-dark-2) var(--nc-accel); border-bottom: 3px solid var(--nc-magenta);
+}
+.nc-header-brand {
+  flex: 0 0 var(--nc-sidebar-w); width: var(--nc-sidebar-w); min-width: 0;
+  padding: 0 16px 0 18px; display: flex; align-items: center; gap: 11px;
+}
+.nc-header-brand .nc-mark { width: 40px; height: 40px; flex: 0 0 40px; display: block; }
+.nc-brand-text { display: flex; flex-direction: column; min-width: 0; }
+.nc-brand, .nc-brand:hover, .nc-brand:focus {
+  color: #fff; font-weight: 800; font-size: 17px; line-height: 1.1;
+  letter-spacing: 2px; text-transform: uppercase; text-decoration: none;
+  white-space: nowrap;
+}
+.nc-brand .nc-brand-prefix { color: var(--nc-teal); font-weight: 700; letter-spacing: 1px; }
+.nc-tagline {
+  color: var(--nc-teal); font-size: 9px; font-weight: 600; letter-spacing: 0.9px;
+  text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-top: 4px;
+}
+.nc-version, .nc-version:visited {
+  color: #6f8b96; font-size: 9.5px; letter-spacing: 0.5px; line-height: 1.3;
+  font-family: Menlo, Consolas, monospace; text-decoration: none;
+}
+.nc-version:hover { color: #fff; }
+.nc-header-page {
+  flex: 1 1 auto; min-width: 0; padding: 0 32px;
+  display: flex; align-items: center; gap: 14px;
+}
+.nc-page-heading { min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.nc-breadcrumbs ol {
+  list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-wrap: nowrap;
+  font-size: 12px; color: var(--nc-sidebar-text); white-space: nowrap; overflow: hidden;
+}
+.nc-breadcrumbs li { overflow: hidden; text-overflow: ellipsis; }
+.nc-breadcrumbs li + li::before { content: "\203A"; margin: 0 7px; opacity: .6; }
+.nc-breadcrumbs a { color: var(--nc-sidebar-text); }
+.nc-breadcrumbs a:hover, .nc-breadcrumbs a:focus { color: #fff; text-decoration: underline; }
+.nc-breadcrumbs [aria-current] { color: #fff; opacity: .85; }
+.nc-page-title {
+  margin: 0; font-size: 20px; font-weight: 700; color: #fff !important;
+  letter-spacing: 0.3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.nc-scope-chip {
+  margin-left: auto; color: var(--nc-sidebar-text); font-size: 12px; font-weight: 600;
+  border: 1px solid var(--nc-dark-3); border-radius: 14px; padding: 3px 12px;
+  white-space: nowrap;
+}
+.nc-scope-chip .fa { color: var(--nc-teal); margin-right: 4px; }
+
+/* ---------- Sidebar ---------- */
+.nc-sidebar {
+  position: fixed; top: var(--nc-header-h); left: 0; bottom: 0;
+  width: var(--nc-sidebar-w); background: var(--nc-dark);
+  overflow-y: auto; z-index: 1000;
+  display: flex; flex-direction: column;   /* so the bottom group pins down */
+}
+.nc-sidebar::-webkit-scrollbar { width: 6px; }
+.nc-sidebar::-webkit-scrollbar-thumb { background: var(--nc-dark-3); border-radius: 3px; }
+
+.nc-nav { list-style: none; margin: 0; padding: 8px 0; }
+.nc-nav-top { flex: 1 1 auto; display: flex; flex-direction: column; }
+.nc-nav-top > li.nc-pin-bottom { margin-top: auto; }   /* Help, above the separator */
+.nc-nav-bottom { border-top: 1px solid var(--nc-dark-3); padding-bottom: 6px; }
+
+.nc-nav > li > a,
+.nc-nav > li > .nc-section-toggle {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 10px 18px; border: 0; border-left: 3px solid transparent;
+  background: transparent; color: var(--nc-sidebar-text);
+  font-size: 13px; font-weight: 500; line-height: 1.2; text-align: left;
+  text-decoration: none; cursor: pointer;
+}
+.nc-nav > li > .nc-section-toggle {
+  text-transform: uppercase; font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+  padding: 12px 18px;
+}
+.nc-nav > li > a:hover, .nc-nav > li > a:focus,
+.nc-nav > li > .nc-section-toggle:hover, .nc-nav > li > .nc-section-toggle:focus,
+.nc-nav > li.active > a {
+  background: var(--nc-dark-3); color: #fff; border-left-color: var(--nc-magenta);
+  outline: none;
+}
+.nc-nav > li.nc-open > .nc-section-toggle {
+  background: var(--nc-dark-2); color: #fff; border-left-color: var(--nc-teal);
+}
+.nc-nav .fa { width: 16px; text-align: center; color: var(--nc-sidebar-faint); }
+.nc-nav a:hover .fa, .nc-nav li.active > a .fa, .nc-nav .nc-open > .nc-section-toggle .fa {
+  color: var(--nc-teal);
+}
+.nc-chevron { margin-left: auto; transition: transform 0.15s ease; font-size: 11px; }
+.nc-open > .nc-section-toggle .nc-chevron { transform: rotate(180deg); }
+
+/* Folded by default; sidebar.js opens one section at a time */
+.nc-subnav { display: none; list-style: none; margin: 0; padding: 4px 0 8px;
+             background: var(--nc-dark-2); }
+.nc-open > .nc-subnav { display: block; }
+.nc-subnav > li > a {
+  display: flex; align-items: center; gap: 10px; padding: 7px 18px 7px 34px;
+  color: var(--nc-sidebar-text); font-size: 13px; font-weight: 500;
+  border-left: 3px solid transparent; text-decoration: none;
+}
+.nc-subnav > li > a:hover, .nc-subnav > li > a:focus, .nc-subnav > li.active > a {
+  background: var(--nc-dark-3); color: #fff; border-left-color: var(--nc-magenta);
+}
+.nc-subnav > li.nc-divider { height: 1px; margin: 6px 18px; background: var(--nc-dark-3); }
+/* A heading over the entries that follow (app/menu.py add_heading) */
+.nc-subnav > li.nc-subnav-heading {
+  padding: 8px 18px 4px 34px; color: var(--nc-sidebar-text); opacity: 0.6;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
+}
+
+/* The user, last in the bottom group */
+.nc-user > .nc-section-toggle .nc-user-name { text-transform: none; letter-spacing: 0.3px;
+  font-size: 13px; font-weight: 600; }
+.nc-user-avatar {
+  width: 26px; height: 26px; border-radius: 50%; flex: 0 0 26px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--nc-magenta); color: #fff; font-size: 11px; font-weight: 800;
+}
+
+/* ---------- The page ---------- */
+.nc-main {
+  margin-left: var(--nc-sidebar-w);
+  padding: calc(var(--nc-header-h) + 24px) 32px 48px;
+  min-height: 100vh;
+}
+.nc-main > .container-fluid { max-width: none; padding-left: 0; padding-right: 0; }
+/* Signed out there is no menu: the login page takes the full width. */
+.nc-main.nc-main-signed-out { margin-left: 0; }
+
+/* Just signed in: the menu slides in from the left, the page makes room for it. */
+@keyframes nc-sidebar-enter { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes nc-main-enter { from { margin-left: 0; } to { margin-left: var(--nc-sidebar-w); } }
+.nc-sidebar.nc-sidebar-enter { animation: nc-sidebar-enter .45s cubic-bezier(.2, .8, .2, 1); }
+.nc-signing-in .nc-main { animation: nc-main-enter .45s cubic-bezier(.2, .8, .2, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .nc-sidebar.nc-sidebar-enter, .nc-signing-in .nc-main { animation: none; }
+}
+
+@media (max-width: 800px) {
+  :root { --nc-sidebar-w: 210px; }
+  .nc-main { padding: calc(var(--nc-header-h) + 12px) 14px 16px; }
+  .nc-header-page { padding: 0 14px; }
+  .nc-tagline { display: none; }
+}

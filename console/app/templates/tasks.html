@@ -1,0 +1,84 @@
+{% extends "appbuilder/base.html" %}
+
+{% block content %}
+{% set may_clear = may('can_clear', 'TasksView') %}
+<div class="nc-page">
+<section class="panel panel-default">
+  <div class="panel-heading"><h3 class="panel-title">{{ heading }}</h3>
+    <span class="nc-panel-link text-muted" id="ncTasksLive" title="The list refreshes itself while this page is open">
+      <i class="fa fa-refresh"></i> live</span></div>
+  <div class="panel-body">
+    <div class="btn-group btn-group-sm" role="group">
+      {% for key, label in statuses.items() %}
+      <a class="btn btn-{{ 'primary' if key == status else 'default' }}"
+         href="{{ url_for('TasksView.index', status=key) }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+    {% if may_clear and status == 'running' and rows %}
+    <form method="post" class="pull-right" style="display:inline"
+          action="{{ url_for('TasksView.clear_running') }}"
+          onsubmit="return confirm('Clear every unfinished task listed here? Each is marked cancelled and its worker process killed; steps already applied are not rolled back.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-danger"><i class="fa fa-eraser"></i> Clear all listed</button>
+    </form>
+    {% endif %}
+  </div>
+  <table class="table">
+    <thead><tr><th>When</th><th>Task</th><th>Device</th><th>Status</th><th>By</th>{% if may_clear %}<th></th>{% endif %}</tr></thead>
+    <tbody id="ncTaskRows">
+    {% include "tasks_rows.html" %}
+    </tbody>
+  </table>
+  {% if rows | length == limit %}<div class="panel-body"><p class="text-muted">The newest {{ limit }}.</p></div>{% endif %}
+</section>
+</div>
+{% endblock %}
+
+{% block tail_js %}
+{{ super() }}
+<script>
+// Refresh the rows while the page is visible: every 5 s for running tasks, else
+// every 15 s. Paused while a column filter is on (it filters the rows in place).
+(function () {
+  var body = document.getElementById('ncTaskRows');
+  if (!body) return;
+  var url = {{ url_for('TasksView.rows', status=status) | tojson }};
+  var every = {{ 5000 if status == 'running' else 15000 }};
+  function signature(html) {
+    var box = document.createElement('tbody');
+    box.innerHTML = html;
+    return Array.prototype.map.call(box.querySelectorAll('tr'), function (tr) { return tr.dataset.task; }).join(',');
+  }
+  var current = signature(body.innerHTML);
+  // Clear (Admins): one unfinished task.
+  body.addEventListener('click', function (event) {
+    var button = event.target.closest('.nc-task-clear');
+    if (!button) return;
+    var id = button.dataset.taskId;
+    if (!confirm('Clear task #' + id + '? It is marked cancelled and its worker process killed, ' +
+                 'also when it is still running. Steps already applied are not rolled back.')) return;
+    button.disabled = true;
+    fetch('/tasks/' + id + '/clear', {method: 'POST', credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.error) { alert(data.error); }
+        var row = button.closest('tr');
+        var status = row.querySelector('[class^="nc-status-"]');
+        if (status && !data.error) { status.className = 'nc-status-cancelled'; status.textContent = 'cancelled'; }
+        button.remove();
+      })
+      .catch(function () { button.disabled = false; alert('Could not clear the task.'); });
+  });
+  setInterval(function () {
+    if (document.hidden || body.closest('table').querySelector('.nc-colfilter-on')) return;
+    fetch(url, {credentials: 'same-origin'})
+      .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
+      .then(function (html) {
+        var next = signature(html);
+        if (next !== current) { body.innerHTML = html; current = next; }
+      })
+      .catch(function () {});
+  }, every);
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends 'appbuilder/init.html' %}
+{% import 'appbuilder/baselib.html' as baselib %}
+
+{% block head_css %}
+  {{ super() }}
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/ncubed.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/sidebar.css') }}" rel="stylesheet">
+  <link href="{{ url_for('static', filename='css/components.css') }}" rel="stylesheet">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/mark.svg') }}">
+  <script src="//cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"></script>
+  <script src="{{ url_for('static', filename='js/task-log.js') }}"></script>
+  <script>
+    // Routes that change something only accept POST with a CSRF token. Add the
+    // token to every same-origin, non-GET fetch so call sites stay plain.
+    (function () {
+      var token = {{ csrf_token()|tojson }};
+      var nativeFetch = window.fetch.bind(window);
+      window.fetch = function (input, init) {
+        init = init || {};
+        var method = (init.method || (input instanceof Request ? input.method : 'GET')).toUpperCase();
+        var url = new URL(input instanceof Request ? input.url : input, window.location.href);
+        if (method !== 'GET' && method !== 'HEAD' && url.origin === window.location.origin) {
+          var headers = new Headers(init.headers || {});
+          if (!headers.has('X-CSRFToken')) headers.set('X-CSRFToken', token);
+          init.headers = headers;
+        }
+        return nativeFetch(input, init);
+      };
+    })();
+  </script>
+{% endblock %}
+
+{# The app name first, then the page: tabs stay recognisable when narrow. #}
+{% block page_title %}nc-VEP console{{ ' · ' ~ title if title }}{% endblock %}
+
+{% block body %}
+  {% include 'appbuilder/general/confirm.html' %}
+  {% include 'appbuilder/general/alert.html' %}
+
+  {# Full-width header: the brand, as wide as the sidebar, then the page title. #}
+  <header class="nc-header">
+    <div class="nc-header-brand">
+      <a href="{{ appbuilder.get_url_for_index }}" aria-label="nc-VEP console home">
+        <img class="nc-mark" src="{{ url_for('static', filename='img/mark.svg') }}" alt="">
+      </a>
+      <div class="nc-brand-text">
+        <a class="nc-brand" href="{{ appbuilder.get_url_for_index }}"><span class="nc-brand-prefix">nc-</span> VEP</a>
+        <span class="nc-tagline">Fleet console</span>
+      </div>
+    </div>
+    <div class="nc-header-page">
+      <div class="nc-page-heading">
+        {% if title %}<h1 class="nc-page-title">{{ title }}</h1>{% endif %}
+        {# crumbs: [(label, url)] the view passes; the page itself comes last. #}
+        {% if crumbs %}
+        <nav class="nc-breadcrumbs" aria-label="Breadcrumb"><ol>
+          {% for label, url in crumbs %}<li><a href="{{ url }}">{{ label }}</a></li>{% endfor %}
+          <li><span aria-current="page">{{ title }}</span></li>
+        </ol></nav>
+        {% endif %}
+      </div>
+      {% if current_user.is_authenticated %}
+      <span class="nc-scope-chip" title="The orchestration server this console runs on"><i class="fa fa-server"></i>{{ server_label() }}</span>
+      {% endif %}
+    </div>
+  </header>
+
+  {% set _signed_in = current_user.is_authenticated %}
+  {% if _signed_in %}
+  <aside class="nc-sidebar" id="ncSidebar">
+    {% block navbar %}
+      {% include 'appbuilder/navbar.html' %}
+    {% endblock %}
+  </aside>
+  {% endif %}
+  {# Signing in: the login page notes it in this tab; the first page after it slides
+     the menu in once. Works for the password form and the Authentik button alike. #}
+  <script>
+  (function () {
+    var KEY = 'nc-slide-menu';
+    try {
+      {% if _signed_in %}
+      if (sessionStorage.getItem(KEY)) {
+        sessionStorage.removeItem(KEY);
+        document.getElementById('ncSidebar').classList.add('nc-sidebar-enter');
+        document.documentElement.classList.add('nc-signing-in');
+      }
+      {% else %}
+      document.addEventListener('submit', function () { sessionStorage.setItem(KEY, '1'); }, true);
+      document.addEventListener('click', function (e) {
+        if (e.target.closest('a[href*="/login/"]')) sessionStorage.setItem(KEY, '1');
+      }, true);
+      {% endif %}
+    } catch (e) { /* storage blocked: no animation, nothing else changes */ }
+  })();
+  </script>
+
+  <main class="nc-main{{ ' nc-main-signed-out' if not _signed_in }}">
+    <div class="container-fluid">
+      {% block messages %}
+        {% include 'appbuilder/flash.html' %}
+      {% endblock %}
+      {% block content %}
+      {% endblock %}
+    </div>
+  </main>
+{% endblock %}
+
+{% block tail_js %}
+  {{ super() }}
+  <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/row-links.js') }}"></script>
+{% endblock %}

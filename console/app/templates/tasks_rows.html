@@ -1,0 +1,23 @@
+{# The rows of Logs -> Tasks; also what the list's refresh fetches (TasksView.rows). #}
+{% set may_clear = may('can_clear', 'TasksView') %}
+{% for task, device in rows %}
+  <tr data-href="{{ url_for('TasksView.show', task_id=task.id) }}" data-task="{{ task.id }}:{{ task.status.value }}">
+    <td>{{ task.started_at.strftime('%d %b %H:%M') if task.started_at }}</td>
+    <td><a href="{{ url_for('TasksView.show', task_id=task.id) }}">{{ task.task_name | replace('_', ' ') }}</a> <span class="text-muted">#{{ task.id }}</span>{% if task.rollout_id %} <a class="text-muted" href="{{ url_for('RolloutsView.show', rollout_id=task.rollout_id) }}">· rollout #{{ task.rollout_id }}</a>{% endif %}</td>
+    {% if device %}
+    <td><a href="{{ url_for('FleetView.show', device_id=device.id) }}">{{ device.name }}</a></td>
+    {% else %}
+    <td><span class="text-muted">no device</span></td>
+    {% endif %}
+    <td><span class="nc-status-{{ task.status.value }}">{{ task.status.value | replace('_', ' ') }}</span></td>
+    <td>{{ task.triggered_by }}</td>
+    {% if may_clear %}
+    <td class="text-right">{% if task.status.value in ('pending', 'running', 'waiting_for_input') %}
+      <button type="button" class="btn btn-xs btn-default nc-task-clear" data-task-id="{{ task.id }}"
+              title="Stop it: marked cancelled, its worker process killed"><i class="fa fa-eraser"></i> Clear</button>
+    {% endif %}</td>
+    {% endif %}
+  </tr>
+{% else %}
+  <tr data-task=""><td colspan="{{ 6 if may_clear else 5 }}" class="text-muted">No tasks.</td></tr>
+{% endfor %}

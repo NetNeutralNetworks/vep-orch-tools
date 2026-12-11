@@ -1,0 +1,6 @@
+#!/bin/bash
+case "$1" in
+  is-active) echo active ;;
+  reboot) touch /run/reboot ;;
+  *) exit 0 ;;
+esac

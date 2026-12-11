@@ -1,0 +1,10 @@
+# The development fleet: the stand-in VEPs of compose.dev.yml, in the shape the
+# attestation-sync service writes the real inventory.
+all:
+  children:
+    BRANCH:
+      hosts:
+        vep-a: {wg_public_key: devkeyA}
+        vep-b: {wg_public_key: devkeyB}
+        vep-c: {wg_public_key: devkeyC}
+        vep-offline: {wg_public_key: devkeyD}

@@ -1,0 +1,5 @@
+#!/bin/bash
+# apt list --upgradable
+n=$(cat /var/tmp/pending-updates 2>/dev/null || echo 0)
+echo "Listing..."
+for i in $(seq 1 "$n"); do echo "package-$i/jammy 1.0-$i amd64 [upgradable from: 1.0]"; done

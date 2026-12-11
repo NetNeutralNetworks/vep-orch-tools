@@ -1,0 +1,94 @@
+{% extends "appbuilder/base.html" %}
+{% import "_macros.html" as m %}
+
+{% block content %}
+<div class="nc-page">
+  <div class="nc-stats">
+    {% for key, label in filters.items() %}
+    <a class="nc-stat-card{{ ' nc-stat-on' if key == filter }}{{ ' nc-stat-alert' if key == 'attention' and counts[key] }}"
+       href="{{ url_for('FleetView.index', filter=key, q=q or None) }}"{{ ' aria-current="true"' | safe if key == filter }}>
+      <span class="nc-stat-value">{{ counts[key] }}</span><span class="nc-stat-label">{{ label }}</span></a>
+    {% endfor %}
+  </div>
+
+  <section class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">{{ filters[filter] }} · {{ devices | length }}</h3>
+      <span class="nc-panel-link text-muted">{% if latest %}Latest ncubed version on this server: {{ latest }}{% else %}No update packages found on this server{% endif %}</span></div>
+    <form method="get" action="{{ url_for('FleetView.action') }}" id="ncFleetForm">
+    <div class="panel-body nc-toolbar">
+      <label class="nc-label" for="ncFleetSearch" style="margin: 0">Search</label>
+      <input class="form-control" id="ncFleetSearch" style="width: 280px" placeholder="Hostname, address, serial or cluster"
+             value="{{ q }}" form="ncFleetSearchForm" name="q">
+      <button class="btn btn-default" type="submit" form="ncFleetSearchForm">Search</button>
+      <span class="nc-toolbar-end">
+        <span class="text-muted" id="ncFleetHint">Tick devices to run an action on several at once.</span>
+        {% if may('can_run', 'FleetView') %}
+        <button class="btn btn-primary" type="submit" id="ncFleetRun" disabled>Run action…</button>
+        {% endif %}
+      </span>
+    </div>
+    <div class="table-responsive">
+    <table class="table" data-nc-nofilter>
+      <thead><tr>
+        <th style="width: 32px"><input type="checkbox" id="ncFleetAll" aria-label="Select all shown"></th>
+        <th>Device</th><th>Orchestration</th><th>WAN uplinks</th><th>Cluster</th>
+        <th>ncubed version</th><th>Ubuntu</th><th>Patches</th><th>Last seen</th>
+      </tr></thead>
+      <tbody>
+      {% for d in devices %}
+        <tr data-href="{{ url_for('FleetView.show', device_id=d.id) }}">
+          <td><input type="checkbox" name="id" value="{{ d.id }}" aria-label="Select {{ d.name }}"></td>
+          <td><a href="{{ url_for('FleetView.show', device_id=d.id) }}"><strong>{{ d.name }}</strong></a>
+            <div class="text-muted nc-small">{{ d.platform or '' }}{{ ' · ' if d.platform and d.serial }}{{ d.serial or '' }}</div></td>
+          <td>{{ m.orch(d) }}</td>
+          <td>{{ m.wan(d) }}</td>
+          <td>{% if d.clustered %}{{ d.cluster_name }} · {{ d.cluster_role }}{% elif d.facts_at %}Standalone{% endif %}</td>
+          <td>{{ d.ncubed_version or '' }}{% if latest and d.ncubed_version and d.ncubed_version != latest %}<div class="nc-note">update available</div>{% endif %}</td>
+          <td>{{ d.ubuntu or '' }}</td>
+          <td>{% if d.pending_updates is not none %}{{ d.pending_updates or 'none' }}{% endif %}{% if d.reboot_required %}<div class="nc-note">reboot required</div>{% endif %}</td>
+          <td>{{ m.ago(d.last_seen, now) }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="9" class="text-muted">{% if q or filter != 'all' %}No devices match this search and filter.{% else %}No devices yet: they appear here once the attestation sync has added them to the inventory.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    </form>
+    <form method="get" action="{{ url_for('FleetView.index') }}" id="ncFleetSearchForm">
+      <input type="hidden" name="filter" value="{{ filter }}">
+    </form>
+    <div class="panel-footer nc-legend">
+      <span><span class="nc-wan nc-wan-up">W0</span> internet reachable</span>
+      <span><span class="nc-wan nc-wan-down">W1</span> link up, no internet</span>
+      <span><span class="nc-wan nc-wan-nolink">W2</span> no link</span>
+      <span>Version, patches and uplinks are read from each device every 15 minutes.</span>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block tail_js %}
+{{ super() }}
+<script>
+(function () {
+  var form = document.getElementById('ncFleetForm');
+  var boxes = Array.prototype.slice.call(form.querySelectorAll('input[name="id"]'));
+  var all = document.getElementById('ncFleetAll');
+  var run = document.getElementById('ncFleetRun');
+  var hint = document.getElementById('ncFleetHint');
+  function update() {
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    if (run) run.disabled = n === 0;
+    hint.textContent = n ? n + ' selected' : 'Tick devices to run an action on several at once.';
+    all.checked = n > 0 && n === boxes.length;
+  }
+  boxes.forEach(function (b) { b.addEventListener('change', update); });
+  all.addEventListener('change', function () {
+    boxes.forEach(function (b) { b.checked = all.checked; });
+    update();
+  });
+  update();
+})();
+</script>
+{% endblock %}

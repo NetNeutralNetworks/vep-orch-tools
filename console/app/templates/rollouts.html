@@ -1,0 +1,33 @@
+{% extends "appbuilder/base.html" %}
+{% import "_macros.html" as m %}
+
+{% block content %}
+<div class="nc-page">
+<section class="panel panel-default">
+  <div class="panel-heading"><h3 class="panel-title">Rollouts</h3>
+    {% if running %}<span class="nc-panel-link text-muted"><i class="fa fa-refresh"></i> live</span>{% endif %}</div>
+  <table class="table">
+    <thead><tr><th>When</th><th>Rollout</th><th>Devices</th><th>Status</th><th>By</th></tr></thead>
+    <tbody>
+    {% for r, s in rows %}
+      <tr data-href="{{ url_for('RolloutsView.show', rollout_id=r.id) }}">
+        <td>{{ r.created_at.strftime('%d %b %H:%M') if r.created_at }}</td>
+        <td><a href="{{ url_for('RolloutsView.show', rollout_id=r.id) }}">{{ actions[r.action].name }}{% if r.params and r.params.version %} to {{ r.params.version }}{% endif %}</a> <span class="text-muted">#{{ r.id }}</span></td>
+        <td style="min-width: 220px">{{ m.bar(s.percent, r.status.value == 'running') }}
+          <div class="text-muted nc-small">{{ s.done }} of {{ s.total }} done{% if s.failed %}, {{ s.failed }} failed{% endif %}{% if s.skipped %}, {{ s.skipped }} skipped{% endif %}</div></td>
+        <td><span class="nc-status-{{ {'running': 'running', 'success': 'success', 'halted': 'error', 'stopped': 'cancelled'}[r.status.value] }}">{{ r.status.value }}</span></td>
+        <td>{{ r.created_by }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="text-muted">No rollouts yet. Tick several devices under Fleet and choose Run action.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+</div>
+{% endblock %}
+
+{% block tail_js %}
+{{ super() }}
+{% if running %}<script>setTimeout(function () { if (!document.hidden) location.reload(); }, 5000);</script>{% endif %}
+{% endblock %}

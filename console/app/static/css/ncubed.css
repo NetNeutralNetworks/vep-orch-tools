@@ -1,0 +1,493 @@
+/* ============================================================
+   ncubed Brand Stylesheet — Global UI Overrides
+   ============================================================ */
+
+:root {
+  --nc-magenta: #ff0078;
+  --nc-teal: #00ccb0;
+  --nc-dark: #294754;
+  --nc-purple: #411773;
+  --nc-orange: #ff6047;
+  --nc-bg: #f8f6f1;
+  --nc-card-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+/* --- Global --- */
+body {
+  font-family: 'Montserrat', sans-serif;
+  background-color: var(--nc-bg);
+  color: #333;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  color: var(--nc-dark);
+}
+
+a {
+  color: var(--nc-magenta);
+}
+a:hover, a:focus {
+  color: #d40064;
+}
+
+/* --- Buttons --- */
+.btn {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 600;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  border: none;
+}
+.btn-primary {
+  background-color: var(--nc-magenta);
+  color: #fff;
+}
+.btn-primary:hover, .btn-primary:focus, .btn-primary:active,
+.btn-primary.active, .open > .dropdown-toggle.btn-primary {
+  background-color: #d40064;
+  color: #fff;
+}
+.btn-info {
+  background-color: var(--nc-teal);
+  color: #fff;
+}
+.btn-info:hover, .btn-info:focus, .btn-info:active,
+.btn-info.active, .open > .dropdown-toggle.btn-info {
+  background-color: #00b39a;
+  color: #fff;
+}
+.btn-default {
+  background-color: #fff;
+  border: 1px solid #ccc;
+  color: var(--nc-dark);
+}
+.btn-default:hover, .btn-default:focus {
+  background-color: #f0f0f0;
+  border-color: #aaa;
+  color: var(--nc-dark);
+}
+.btn-danger {
+  background-color: var(--nc-purple);
+  color: #fff;
+}
+.btn-danger:hover, .btn-danger:focus {
+  background-color: #331260;
+  color: #fff;
+}
+.btn-success {
+  background-color: var(--nc-teal);
+  color: #fff;
+}
+.btn-success:hover, .btn-success:focus {
+  background-color: #00b39a;
+  color: #fff;
+}
+
+/* --- Panels / Accordions --- */
+.panel {
+  border: none;
+  border-radius: 6px;
+  box-shadow: var(--nc-card-shadow);
+  margin-bottom: 16px;
+}
+.panel-heading {
+  background-color: #fff !important;
+  border-bottom: 1px solid #eee;
+  border-left: 4px solid var(--nc-magenta);
+  border-radius: 6px 6px 0 0;
+  padding: 12px 16px;
+}
+.panel-heading .panel-title,
+.panel-heading .panel-title a {
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--nc-dark);
+}
+.panel-heading .panel-title a:hover,
+.panel-heading .panel-title a:focus {
+  text-decoration: none;
+  color: var(--nc-magenta);
+}
+.panel-body {
+  background-color: #fff;
+  padding: 20px;
+  border-radius: 0 0 6px 6px;
+}
+.panel-default > .panel-heading {
+  background-color: #fff !important;
+  color: var(--nc-dark);
+}
+.panel-primary > .panel-heading {
+  background-color: var(--nc-magenta) !important;
+  border-color: var(--nc-magenta);
+  border-left-color: var(--nc-magenta);
+  color: #fff;
+}
+.panel-primary > .panel-heading .panel-title,
+.panel-primary > .panel-heading .panel-title a {
+  color: #fff;
+}
+.panel-primary {
+  border-color: var(--nc-magenta);
+}
+
+/* --- Tables --- */
+.table {
+  background-color: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.table-responsive {
+  border: none;
+  border-radius: 6px;
+  box-shadow: var(--nc-card-shadow);
+}
+.table > thead > tr > th {
+  background-color: #f5f5f5;
+  font-family: 'Montserrat', sans-serif;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #666;
+  border-bottom: 2px solid #eee;
+}
+.table > tbody > tr > td {
+  border-color: #f0f0f0;
+  vertical-align: middle;
+}
+.table-hover > tbody > tr:hover > td,
+.table-hover > tbody > tr:hover > th {
+  background-color: rgba(0,204,176,0.05);
+}
+.table-bordered {
+  border-color: #eee;
+}
+.table-bordered > thead > tr > th,
+.table-bordered > tbody > tr > td {
+  border-color: #eee;
+}
+
+/* --- Forms & Inputs --- */
+.form-control {
+  font-family: 'Montserrat', sans-serif;
+  border-radius: 4px;
+  border-color: #ddd;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-control:focus {
+  border-color: var(--nc-magenta);
+  box-shadow: 0 0 0 3px rgba(255,0,120,0.1);
+}
+select.form-control {
+  appearance: auto;
+}
+
+/* --- Wells --- */
+.well {
+  background-color: #fff;
+  border: 1px solid #eee;
+  border-radius: 6px;
+  box-shadow: var(--nc-card-shadow);
+}
+
+/* --- Alerts --- */
+.alert-success {
+  background-color: rgba(0,204,176,0.1);
+  border-color: var(--nc-teal);
+  color: #1a6b5c;
+}
+.alert-danger {
+  background-color: rgba(255,0,120,0.08);
+  border-color: var(--nc-magenta);
+  color: #a0004d;
+}
+.alert-warning {
+  background-color: rgba(255,96,71,0.1);
+  border-color: var(--nc-orange);
+  color: #994030;
+}
+.alert-info {
+  background-color: rgba(0,204,176,0.08);
+  border-color: var(--nc-teal);
+  color: var(--nc-dark);
+}
+
+/* --- Login Page --- */
+.login-container .panel-primary > .panel-heading {
+  background-color: var(--nc-magenta) !important;
+  border-color: var(--nc-magenta);
+}
+
+/* --- Log Output (pre inside panels/cards) --- */
+.panel-body pre,
+.nc-card-body pre,
+pre#install_docker_output,
+pre#install_traefik_output,
+pre#install_authentik_output,
+pre#install_netbox_output,
+pre#install_librenms_output,
+pre#install_oxidized_output,
+pre#install_graylog_output,
+pre#install_nc-accelerator_output {
+  min-height: 40px;
+  background-color: var(--nc-dark);
+  color: #e0e0e0;
+  border: none;
+  border-left: 4px solid var(--nc-magenta);
+  border-radius: 4px;
+  padding: 16px;
+  max-height: 500px;
+  overflow-y: auto;
+  font-family: 'SFMono-Regular', 'Consolas', 'Liberation Mono', 'Menlo', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+/* --- Warning log lines --- */
+.nc-log-warning {
+  color: #f0ad4e;
+}
+
+/* --- Task log time gutter (static/js/task-log.js) --- */
+.nc-log-time {
+  display: inline-block;
+  min-width: 6.5em;
+  margin-right: 1em;
+  color: #7f8c94;
+  user-select: none;
+}
+
+/* --- Error log lines --- */
+.nc-log-error {
+  color: #ff6b6b;
+  font-weight: bold;
+}
+
+/* --- Loader Animation (replaces 3D cube) --- */
+.nc-loader {
+  display: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background-color: rgba(0,0,0,0.08);
+  margin: 12px 0;
+}
+.nc-loader::after {
+  content: '';
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 3px;
+  background: linear-gradient(
+    -79.25deg,
+    var(--nc-magenta) 0%,
+    var(--nc-teal) 50%,
+    var(--nc-magenta) 100%
+  );
+  background-size: 200% 100%;
+  animation: nc-loader-slide 1.5s ease-in-out infinite;
+}
+@keyframes nc-loader-slide {
+  0% {
+    transform: translateX(-100%);
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 0%;
+  }
+  100% {
+    transform: translateX(350%);
+    background-position: 0% 0%;
+  }
+}
+
+/* --- Pagination --- */
+.pagination > .active > a,
+.pagination > .active > a:hover,
+.pagination > .active > a:focus {
+  background-color: var(--nc-magenta);
+  border-color: var(--nc-magenta);
+}
+.pagination > li > a {
+  color: var(--nc-magenta);
+}
+
+/* --- Breadcrumbs --- */
+.breadcrumb {
+  background-color: transparent;
+  font-family: 'Montserrat', sans-serif;
+  font-size: 13px;
+}
+
+/* --- Labels / Badges --- */
+.label-primary {
+  background-color: var(--nc-magenta);
+}
+.label-success, .badge-success {
+  background-color: var(--nc-teal);
+}
+.label-danger {
+  background-color: var(--nc-purple);
+}
+
+/* --- Container spacing (the page sits in .nc-main, see sidebar.css) --- */
+.container-fluid {
+  padding-top: 0;
+  padding-bottom: 24px;
+}
+
+/* --- Service Card Grid --- */
+.nc-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(700px, 1fr));
+  gap: 20px;
+}
+@media (max-width: 768px) {
+  .nc-card-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Service Cards --- */
+.nc-card {
+  margin-bottom: 0;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: var(--nc-card-shadow);
+  border-left: 4px solid var(--nc-magenta);
+  overflow: hidden;
+}
+.nc-card-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid #eee;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nc-card-header h4 {
+  margin: 0;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 700;
+  color: var(--nc-dark);
+}
+.nc-card-header .nc-card-meta {
+  font-size: 12px;
+  color: #888;
+}
+.nc-card-body {
+  padding: 16px 20px;
+}
+.nc-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+/* --- Task History Panel --- */
+.nc-history-panel {
+  margin-bottom: 12px;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  max-height: 250px;
+  overflow-y: auto;
+  background: #fafafa;
+}
+.nc-history-item {
+  padding: 8px 12px;
+  border-bottom: 1px solid #eee;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  transition: background-color 0.15s;
+}
+.nc-history-item:last-child {
+  border-bottom: none;
+}
+.nc-history-item:hover {
+  background-color: rgba(0,204,176,0.08);
+}
+.nc-history-name {
+  font-family: 'SFMono-Regular', 'Consolas', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--nc-dark);
+}
+.nc-history-meta {
+  font-size: 11px;
+  color: #888;
+  white-space: nowrap;
+}
+.nc-status-success { color: var(--nc-teal); font-weight: 600; }
+.nc-status-error { color: var(--nc-magenta); font-weight: 600; }
+.nc-status-running { color: var(--nc-orange); font-weight: 600; }
+.nc-status-pending { color: #999; font-weight: 600; }
+.nc-status-cancelled { color: var(--nc-orange); font-weight: 600; }
+.nc-status-warning { color: var(--nc-orange); font-weight: 600; }
+.nc-stop-btn { display: block; margin: 4px 0; }
+.nc-history-loading,
+.nc-history-empty {
+  display: block;
+  padding: 12px;
+  text-align: center;
+  color: #999;
+  font-size: 12px;
+}
+
+/* --- Diagonal Accent (optional class) --- */
+.nc-accent {
+  position: relative;
+  overflow: hidden;
+}
+.nc-accent::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -20px;
+  width: 60px;
+  height: 100%;
+  background: linear-gradient(
+    -79.25deg,
+    transparent 30%,
+    rgba(255,0,120,0.08) 30%,
+    rgba(255,0,120,0.08) 45%,
+    transparent 45%,
+    transparent 55%,
+    rgba(0,204,176,0.06) 55%,
+    rgba(0,204,176,0.06) 70%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+/* --- Update buttons: reserve space before async load --- */
+.nc-update-btn {
+  min-width: 130px;
+  text-align: center;
+}
+
+/* --- Version selects: hidden until populated, fixed width --- */
+.nc-version-select {
+  font-family: 'Montserrat', sans-serif;
+  font-size: 13px;
+  border-radius: 4px;
+  border: 1px solid #ddd;
+  padding: 4px 8px;
+  height: 30px;
+  width: 300px;
+  visibility: hidden;
+}

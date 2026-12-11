@@ -1,0 +1,90 @@
+# Development: no Traefik, no Authentik, no real VEPs.
+#
+#   docker compose -f compose.dev.yml up --build      ->  http://localhost:5050  (admin / admin; also operator, viewer)
+#
+# The checkout is mounted over the image's code. dev/ holds a stand-in fleet: three
+# containers that answer SSH like a VEP (dev/fake-vep) and the inventory that lists them.
+name: vep-console-dev
+
+x-app: &app
+  build:
+    context: .
+    target: dev
+  image: vep-console:dev
+  environment:
+    VEP_CONSOLE_DEV: "1"
+    POSTGRES_PASSWORD: dev
+    REDIS_PASSWORD: dev
+    VEP_CONSOLE_INVENTORY: /var/appbuilder/dev/hosts.yaml
+    VEP_CONSOLE_UPDATES_DIR: /opt/ncubed/updates
+    VEP_CONSOLE_SERVER_NAME: dev
+  volumes:
+    - .:/var/appbuilder
+    - ../opt/ncubed/updates:/opt/ncubed/updates:ro
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vep_console
+      POSTGRES_PASSWORD: dev
+      POSTGRES_DB: vep_console
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U vep_console -d vep_console"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "dev", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a dev --no-auth-warning ping | grep -q PONG"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *app
+    command: ["sh", "-c", "python tools/db_upgrade.py && python dev/seed.py"]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  vep-console:
+    <<: *app
+    command: ["python", "run.py"]
+    ports: ["127.0.0.1:${DEV_PORT:-5050}:5000"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+
+  # Doesn't reload on code changes: restart it after editing a job.
+  worker:
+    <<: *app
+    command: ["celery", "-A", "app.worker:celery", "worker", "--loglevel=info", "--concurrency=8"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+
+  beat:
+    <<: *app
+    command: ["celery", "-A", "app.worker:celery", "beat", "--loglevel=info",
+              "--schedule", "/tmp/celerybeat-schedule"]
+    depends_on:
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+
+  vep-a: &vep
+    build: ./dev/fake-vep
+    hostname: netcube-dev-a
+    environment: {VEP_VERSION: "20260129-0000", VEP_CLUSTER: "utr-core:1"}
+  vep-b:
+    <<: *vep
+    hostname: netcube-dev-b
+    environment: {VEP_VERSION: "20250723-0002", VEP_CLUSTER: "utr-core:2"}
+  vep-c:
+    <<: *vep
+    hostname: netcube-dev-c
+    environment: {VEP_VERSION: "20231003-0002", VEP_CLUSTER: ""}

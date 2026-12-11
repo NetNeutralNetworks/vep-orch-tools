@@ -1,0 +1,56 @@
+{% extends "appbuilder/base.html" %}
+{% import "_macros.html" as m %}
+
+{% block content %}
+<div class="nc-page">
+<section class="panel panel-default">
+  <div class="panel-heading">
+    <h3 class="panel-title">{{ action.name }}{% if rollout.params and rollout.params.version %} to {{ rollout.params.version }}{% endif %} <span class="text-muted">· rollout #{{ rollout.id }}</span></h3>
+    {% if running and may('can_stop', 'RolloutsView') %}
+    <form method="post" action="{{ url_for('RolloutsView.stop', rollout_id=rollout.id) }}" class="nc-panel-link" style="margin: 0"
+          onsubmit="return confirm('Stop this rollout? No further batches start and the running tasks stop at their next step. Steps already applied are not rolled back.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-xs btn-danger"><i class="fa fa-stop"></i> Stop rollout</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="panel-body">
+    <dl class="nc-props">
+      <dt>Status</dt><dd><span class="nc-status-{{ {'running': 'running', 'success': 'success', 'halted': 'error', 'stopped': 'cancelled'}[rollout.status.value] }}">{{ rollout.status.value }}</span>{% if rollout.status.value == 'halted' %} <span class="text-muted">· a batch had a failure, so the next batches were not started</span>{% endif %}</dd>
+      <dt>Started</dt><dd>{{ rollout.created_at.strftime('%d %b %Y %H:%M') ~ ' UTC' if rollout.created_at }} by {{ rollout.created_by }}</dd>
+      <dt>Batch</dt><dd>{{ rollout.batch }} of {{ rollout.hosts | map(attribute='batch') | max }}</dd>
+      {% if rollout.params %}<dt>Options</dt><dd>{% for key, value in rollout.params | dictsort %}{{ key }}: {{ value }}{{ ', ' if not loop.last }}{% endfor %}</dd>{% endif %}
+    </dl>
+    <div style="margin-top: 14px">{{ m.bar(summary.percent, running) }}
+      <div class="text-muted nc-small">{{ summary.done }} of {{ summary.total }} done{% if summary.failed %}, {{ summary.failed }} failed{% endif %}{% if summary.skipped %}, {{ summary.skipped }} skipped{% endif %}</div></div>
+  </div>
+</section>
+
+<section class="panel panel-default">
+  <div class="panel-heading"><h3 class="panel-title">Devices</h3>
+    {% if running %}<span class="nc-panel-link text-muted"><i class="fa fa-refresh"></i> live</span>{% endif %}</div>
+  <table class="table">
+    <thead><tr><th>Batch</th><th>Device</th><th>Cluster</th><th>Status</th><th>Task</th></tr></thead>
+    <tbody>
+    {% for h in rollout.hosts %}
+      <tr{% if h.task_id %} data-href="{{ url_for('TasksView.show', task_id=h.task_id) }}"{% endif %}>
+        <td>{{ h.batch or '–' }}</td>
+        <td><a href="{{ url_for('FleetView.show', device_id=h.device_id) }}"><strong>{{ h.device.name }}</strong></a></td>
+        <td>{% if h.device.clustered %}{{ h.device.cluster_name }} · {{ h.device.cluster_role }}{% else %}Standalone{% endif %}</td>
+        <td>{% if not h.batch %}<span class="nc-status-pending">skipped</span> <span class="text-muted">· {{ h.skip_reason }}</span>
+            {% elif h.task %}{{ m.task_status(h.task) }}
+            {% elif running %}<span class="nc-status-pending">waiting for batch {{ h.batch }}</span>
+            {% else %}<span class="nc-status-pending">not started</span>{% endif %}</td>
+        <td>{% if h.task_id %}<a href="{{ url_for('TasksView.show', task_id=h.task_id) }}">#{{ h.task_id }}</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+</div>
+{% endblock %}
+
+{% block tail_js %}
+{{ super() }}
+{% if running %}<script>setTimeout(function () { if (!document.hidden) location.reload(); }, 4000);</script>{% endif %}
+{% endblock %}

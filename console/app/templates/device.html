@@ -1,0 +1,98 @@
+{% extends "appbuilder/base.html" %}
+{% import "_macros.html" as m %}
+
+{% block content %}
+<div class="nc-page">
+  {% if device.removed_at %}
+  <div class="alert alert-warning">This device is no longer in the inventory (since {{ device.removed_at.strftime('%d %b %Y %H:%M') }} UTC). Its history is kept; nothing can be run on it.</div>
+  {% endif %}
+  {% if device.facts_error %}
+  <div class="alert alert-warning">The last status check failed, so the figures below are from {{ m.ago(device.facts_at, now) }}: {{ device.facts_error }}</div>
+  {% endif %}
+
+  <div class="row nc-equal-row">
+    <div class="col-md-6">
+      <section class="panel panel-default">
+        <div class="panel-heading"><h3 class="panel-title">Details</h3>
+          {% if may('can_refresh', 'FleetView') and not device.removed_at %}
+          <form method="post" action="{{ url_for('FleetView.refresh', device_id=device.id) }}" class="nc-panel-link" style="margin: 0">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-xs btn-default"><i class="fa fa-refresh"></i> Refresh status</button>
+          </form>
+          {% endif %}
+        </div>
+        <div class="panel-body">
+          <dl class="nc-props">
+            <dt>Address</dt><dd>{{ device.address }}</dd>
+            <dt>Serial</dt><dd>{{ device.serial or '–' }}</dd>
+            <dt>Platform</dt><dd>{{ device.platform or '–' }}</dd>
+            <dt>BIOS</dt><dd>{{ device.bios or '–' }}</dd>
+            <dt>ncubed version</dt><dd>{{ device.ncubed_version or '–' }}{% if latest and device.ncubed_version and device.ncubed_version != latest %} <span class="nc-note">update available: {{ latest }}</span>{% endif %}</dd>
+            <dt>Ubuntu</dt><dd>{{ device.ubuntu or '–' }}</dd>
+            <dt>Patches</dt><dd>{% if device.pending_updates is none %}–{% else %}{{ device.pending_updates or 'none' }} pending{% endif %}{% if device.reboot_required %} <span class="nc-note">reboot required</span>{% endif %}</dd>
+            <dt>Cluster</dt><dd>{% if device.clustered %}{{ device.cluster_name }}, member {{ device.cluster_member }} of {{ device.cluster_size }} ({{ device.cluster_role }}){% elif device.facts_at %}Standalone{% else %}–{% endif %}</dd>
+            <dt>SSH host key</dt><dd>{% if device.ssh_host_key %}{{ fingerprint }}{% else %}<span class="text-muted">not pinned yet: pinned on first connect</span>{% endif %}</dd>
+            <dt>Status read</dt><dd>{{ m.ago(device.facts_at, now) }}</dd>
+          </dl>
+        </div>
+      </section>
+    </div>
+    <div class="col-md-6">
+      <section class="panel panel-default">
+        <div class="panel-heading"><h3 class="panel-title">Status</h3>
+          <span class="nc-panel-link text-muted">last seen {{ m.ago(device.last_seen, now) }}</span></div>
+        <div class="panel-body">
+          <ul class="nc-leds">
+            <li class="nc-led-item"><span class="nc-led-name">Orchestration</span> {{ m.orch(device) }}</li>
+            {% for name, state in (device.wan or {}) | dictsort %}
+            <li class="nc-led-item"><span class="nc-led nc-led-{{ {'up': 'ok', 'down': 'down', 'nolink': 'off'}[state] }}"></span><span class="nc-led-name">{{ name }}</span>
+              <span class="nc-led-detail">{{ {'up': 'internet reachable', 'down': 'link up, no internet', 'nolink': 'no link'}[state] }}{% if device.tunnel_wan == name %} · tunnel{% endif %}</span></li>
+            {% endfor %}
+            {% for name, state in (device.services or {}) | dictsort %}
+            <li class="nc-led-item"><span class="nc-led nc-led-{{ 'ok' if state in ('active', 'running') else 'bad' }}"></span><span class="nc-led-name">{{ name }}</span>
+              <span class="nc-led-detail">{{ state }}</span></li>
+            {% endfor %}
+          </ul>
+          {% if not device.facts_at %}<p class="text-muted" style="margin: 10px 0 0">Not read yet. The status check runs every 15 minutes, or use Refresh status.</p>{% endif %}
+        </div>
+      </section>
+    </div>
+  </div>
+
+  {% if may('can_run', 'FleetView') and not device.removed_at %}
+  <section class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">Actions</h3>
+      <span class="nc-panel-link text-muted">Each action shows a pre-check and asks for confirmation before anything runs</span></div>
+    <div class="panel-body">
+      <div class="nc-choice-grid">
+        {% for a in actions %}
+        <a class="nc-choice" href="{{ url_for('FleetView.action', id=device.id, action=a.id) }}">
+          <span class="nc-choice-body"><strong>{{ a.name }}</strong><small>{{ a.effect }}</small></span></a>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">Tasks on this device</h3></div>
+    {% if tasks %}
+    <table class="table">
+      <thead><tr><th>When</th><th>Task</th><th>Status</th><th>By</th></tr></thead>
+      <tbody>
+      {% for t in tasks %}
+        <tr data-href="{{ url_for('TasksView.show', task_id=t.id) }}">
+          <td>{{ t.started_at.strftime('%d %b %H:%M') if t.started_at }}</td>
+          <td><a href="{{ url_for('TasksView.show', task_id=t.id) }}">{{ t.task_name | replace('_', ' ') }}</a> <span class="text-muted">#{{ t.id }}</span></td>
+          <td>{{ m.task_status(t) }}</td>
+          <td>{{ t.triggered_by }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="panel-body"><p class="text-muted" style="margin: 0">No tasks have run on this device yet.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

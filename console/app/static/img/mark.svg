@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="nc-VEP console">
+  <defs>
+    <linearGradient id="vm-top" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ff5e2"/><stop offset="1" stop-color="#00ccb0"/></linearGradient>
+    <linearGradient id="vm-left" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#00b39b"/><stop offset="1" stop-color="#0b7f73"/></linearGradient>
+    <linearGradient id="vm-right" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#127a78"/><stop offset="1" stop-color="#0d4f58"/></linearGradient>
+  </defs>
+  <path d="M32 3 L59 18.5 L59 46 L32 61.5 L5 46 L5 18.5 Z" fill="none" stroke="#ff0078" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M32 14 L49 23.8 L32 33.6 L15 23.8 Z" fill="url(#vm-top)"/>
+  <path d="M15 23.8 L32 33.6 L32 53 L15 43.2 Z" fill="url(#vm-left)"/>
+  <path d="M49 23.8 L32 33.6 L32 53 L49 43.2 Z" fill="url(#vm-right)"/>
+</svg>

@@ -1,0 +1,10 @@
+#!/bin/bash
+# update / upgrade / autoremove, slowly enough to watch.
+for arg in "$@"; do case "$arg" in
+  update) for i in 1 2 3; do echo "Get:$i http://archive.ubuntu.com/ubuntu jammy InRelease"; sleep 1; done; echo "Reading package lists... Done" ;;
+  upgrade) n=$(cat /var/tmp/pending-updates 2>/dev/null || echo 0)
+           for i in $(seq 1 "$n"); do echo "Setting up package-$i (1.0-$i) ..."; sleep 1; done
+           echo 0 > /var/tmp/pending-updates; [ "$n" -gt 0 ] && touch /var/run/reboot-required
+           echo "$n upgraded, 0 newly installed, 0 to remove and 0 not upgraded." ;;
+  autoremove) echo "0 upgraded, 0 newly installed, 0 to remove and 0 not upgraded." ;;
+esac; done

@@ -1,0 +1,143 @@
+{% extends "appbuilder/base.html" %}
+{% set may_steer = may('can_cancel', 'TasksView') %}
+
+{% block head_css %}
+{{ super() }}
+<style>
+  .nc-task-log { background: #0d1b22; color: #d7e3e8; border: 0; border-radius: var(--nc-radius);
+                 padding: 12px; height: calc(100vh - 360px); min-height: 320px; overflow: auto;
+                 white-space: pre-wrap; word-break: break-word; margin: 0; font-size: 13px; }
+  .nc-task-log-wrap { position: relative; }
+  .nc-task-newlines { position: absolute; right: 24px; bottom: 16px; display: none; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="nc-page">
+<section class="panel panel-default">
+  <div class="panel-heading">
+    <h3 class="panel-title">{{ task.task_name | replace('_', ' ') }} <span class="text-muted">· task #{{ task.id }}</span></h3>
+    <a class="nc-panel-link" href="{{ url_for('TasksView.index') }}"><i class="fa fa-angle-left"></i> All tasks</a>
+  </div>
+  <div class="panel-body">
+    <dl class="nc-props">
+      <dt>Device</dt>
+      <dd>{% if device %}<a href="{{ url_for('FleetView.show', device_id=device.id) }}">{{ device.name }}</a>{% else %}<span class="text-muted">no device</span>{% endif %}</dd>
+      {% if task.rollout_id %}<dt>Rollout</dt><dd><a href="{{ url_for('RolloutsView.show', rollout_id=task.rollout_id) }}">#{{ task.rollout_id }}</a></dd>{% endif %}
+      <dt>Status</dt>
+      <dd><span id="ncTaskStatus" class="nc-status-{{ task.status.value }}">{{ task.status.value | replace('_', ' ') }}</span></dd>
+      <dt>Started by</dt><dd>{{ task.triggered_by or '' }}</dd>
+      <dt>Started</dt><dd>{{ task.started_at.strftime('%d %b %Y %H:%M:%S') ~ ' UTC' if task.started_at }}</dd>
+      <dt>Duration</dt><dd id="ncTaskDuration">–</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="panel panel-default">
+  <div class="panel-heading">
+    <h3 class="panel-title">Log</h3>
+    <span class="nc-panel-link">
+      {% if running and may_steer %}
+      <button type="button" id="ncTaskStop" class="btn btn-xs btn-danger"><i class="fa fa-stop"></i> Stop task</button>
+      {% endif %}
+      {% if running and may('can_clear', 'TasksView') %}
+      <button type="button" id="ncTaskClear" class="btn btn-xs btn-default"
+              title="When Stop doesn't help: marked cancelled at once, its worker process killed"><i class="fa fa-eraser"></i> Clear</button>
+      {% endif %}
+      <a class="btn btn-xs btn-default" href="{{ url_for('TasksView.log', task_id=task.id) }}"><i class="fa fa-download"></i> Download log</a>
+    </span>
+  </div>
+  <div class="panel-body">
+    <p id="ncTaskSkipped" class="text-muted" style="display:none;"></p>
+    <div class="nc-task-log-wrap">
+      <pre id="ncTaskLog" class="nc-task-log">{% if not lines and not running %}No log lines recorded.{% endif %}</pre>
+      <button type="button" id="ncTaskNew" class="btn btn-sm btn-primary nc-task-newlines"><i class="fa fa-arrow-down"></i> New lines</button>
+    </div>
+    <p class="help-block">Times in your browser's time zone; the download is in UTC.{% if running %} Live while the task runs.{% endif %}</p>
+  </div>
+</section>
+</div>
+{% endblock %}
+
+{% block tail_js %}
+{{ super() }}
+<script>
+(function () {
+  var taskId = {{ task.id }};
+  var pre = document.getElementById('ncTaskLog');
+  var status = document.getElementById('ncTaskStatus');
+  var duration = document.getElementById('ncTaskDuration');
+  var newer = document.getElementById('ncTaskNew');
+  var stopBtn = document.getElementById('ncTaskStop');
+  var started = {{ (task.started_at.isoformat() ~ 'Z') | tojson if task.started_at else 'null' }};
+  var finished = {{ (task.finished_at.isoformat() ~ 'Z') | tojson if task.finished_at else 'null' }};
+
+  function span(ms) {
+    var s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
+    return (h ? h + ' h ' : '') + (h || m ? m + ' min ' : '') + (s % 60) + ' s';
+  }
+  var timer = null;
+  function tick() {
+    if (!started) return;
+    duration.textContent = span((finished ? new Date(finished) : new Date()) - new Date(started))
+      + (finished ? '' : ' (running)');
+  }
+  tick();
+  if (!finished && started) timer = setInterval(tick, 1000);
+
+  // "New lines" while the reader scrolled up; following resumes at the end.
+  function atEnd() { return pre.scrollHeight - pre.scrollTop - pre.clientHeight < 40; }
+  new MutationObserver(function () { if (!atEnd()) newer.style.display = 'block'; })
+    .observe(pre, {childList: true});
+  pre.addEventListener('scroll', function () { if (atEnd()) newer.style.display = 'none'; });
+  newer.addEventListener('click', function () { pre.scrollTop = pre.scrollHeight; newer.style.display = 'none'; });
+
+  var socket = io();
+  NcTaskLog.follow(socket, taskId, pre, {
+    time: true,
+    prompts: false,
+    onSkipped: function (n) {
+      var note = document.getElementById('ncTaskSkipped');
+      note.textContent = 'The first ' + n + ' lines are left out here; Download log has them all.';
+      note.style.display = '';
+    },
+    onComplete: function (state) {
+      if (pre.textContent === '') pre.textContent = 'No log lines recorded.';
+      status.className = 'nc-status-' + state;
+      status.textContent = state.replace(/_/g, ' ');
+      if (!finished) { finished = new Date().toISOString(); tick(); }
+      if (timer) clearInterval(timer);
+      if (stopBtn) stopBtn.remove();
+    },
+  });
+  socket.on('task_log', function (msg) {
+    if (msg.task_id === taskId && status.textContent !== 'running' && !finished) {
+      status.className = 'nc-status-running'; status.textContent = 'running';
+    }
+  });
+
+  var clearBtn = document.getElementById('ncTaskClear');
+  if (clearBtn) clearBtn.addEventListener('click', function () {
+    if (!confirm('Clear task #' + taskId + '? It is marked cancelled at once and its worker process killed, ' +
+                 'even in the middle of a command. Steps already applied are not rolled back.')) return;
+    clearBtn.disabled = true;
+    fetch('/tasks/' + taskId + '/clear', {method: 'POST'})
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.error) { alert(data.error); }
+        window.location.reload();
+      });
+  });
+  if (stopBtn) stopBtn.addEventListener('click', function () {
+    if (!confirm('Stop task #' + taskId + '? It stops at the next step; steps already applied are not rolled back.')) return;
+    stopBtn.disabled = true;
+    stopBtn.textContent = 'Stopping…';
+    fetch('/tasks/' + taskId + '/cancel', {method: 'POST'})
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.error) { alert('Could not stop the task: ' + data.error); stopBtn.disabled = false; stopBtn.textContent = 'Stop task'; }
+      });
+  });
+})();
+</script>
+{% endblock %}

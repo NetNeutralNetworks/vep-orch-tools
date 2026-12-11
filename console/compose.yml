@@ -1,0 +1,131 @@
+# Production, on the orchestration server:
+#
+#   /opt/ncubed/servers/vep-console/
+#     app/      this folder (console/ of vep-orch-tools); docker compose runs here
+#     env/      .env (into the containers), compose.env (symlinked to app/.env)
+#     volumes/  database/
+#
+# web: pages and Socket.IO, behind Traefik, no route to the devices and no device
+# login. worker: runs the tasks; the only container that reaches the VEPs. It is on
+# the host's network because wg0 lives in the server's root namespace, so it reaches
+# Postgres and Redis through ports published on 127.0.0.1. It runs as uid 10001 and
+# needs no extra capabilities.
+# Development: compose.dev.yml.
+name: vep-console
+
+x-app: &app
+  build: .
+  image: vep-console:local
+  restart: unless-stopped
+  env_file: ../env/.env
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: vep-console-db
+    restart: unless-stopped
+    env_file: ../env/.env
+    networks: [vep-console]
+    ports: ["127.0.0.1:${PG_PORT:-55432}:5432"]
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: vep-console-redis
+    restart: unless-stopped
+    env_file: ../env/.env
+    networks: [vep-console]
+    ports: ["127.0.0.1:${REDIS_PORT:-56379}:6379"]
+    # A password, not only network isolation: a job put on this queue runs in the
+    # worker, which holds the device login. Nothing is written to disk.
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --save '' --appendonly no"]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-shot, before anything else: creates or upgrades the schema.
+  migrate:
+    <<: *app
+    restart: "no"
+    command: ["python", "tools/db_upgrade.py"]
+    networks: [vep-console]
+    depends_on:
+      postgres: {condition: service_healthy}
+
+  vep-console:
+    <<: *app
+    container_name: vep-console
+    networks: [netcube, vep-console]
+    volumes:
+      # Read-only: which update versions exist, for the Run action page.
+      - /opt/ncubed/updates:/opt/ncubed/updates:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost:5000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=netcube"
+      - "traefik.http.routers.vep-console.rule=Host(`${DNS_NAME:?set DNS_NAME in ../env/compose.env}`)"
+      - "traefik.http.routers.vep-console.entrypoints=websecure"
+      - "traefik.http.routers.vep-console.tls=true"
+      - "traefik.http.services.vep-console.loadbalancer.server.port=5000"
+      - "traefik.http.services.vep-console.loadbalancer.healthcheck.path=/health"
+
+  worker:
+    <<: *app
+    container_name: vep-console-worker
+    network_mode: host
+    environment:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: ${PG_PORT:-55432}
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: ${REDIS_PORT:-56379}
+    command: ["sh", "-c", "exec celery -A app.worker:celery worker --loglevel=info --concurrency=$${VEP_CONSOLE_WORKER_CONCURRENCY:-30}"]
+    stop_grace_period: 15m
+    volumes:
+      - /opt/ncubed/ansible/inventories:/opt/ncubed/ansible/inventories:ro
+      - /opt/ncubed/updates:/opt/ncubed/updates:ro
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+
+  beat:
+    <<: *app
+    container_name: vep-console-beat
+    networks: [vep-console]
+    command: ["celery", "-A", "app.worker:celery", "beat", "--loglevel=info",
+              "--schedule", "/tmp/celerybeat-schedule"]
+    depends_on:
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+
+networks:
+  netcube:
+    name: netcube
+    external: true
+  vep-console:
+    name: vep-console
+
+volumes:
+  database:
+    driver: local
+    driver_opts:
+      type: 'none'
+      o: 'bind'
+      device: '../volumes/database'
