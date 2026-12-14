@@ -29,7 +29,7 @@ up: configured ## Build and start from the app dir (also after a git pull)
 
 status: configured ## The containers, and whether wg0 is closed to the web ports
 	@$(PROD) ps -a
-	@ports="$$(sed -n 's/^Environment=WEB_PORTS=//p' $(GUARD_UNIT) 2>/dev/null)"; \
+	@ports="$$(sed -n 's/^Environment="\{0,1\}WEB_PORTS=\([0-9 ]*\)"\{0,1\}$$/\1/p' $(GUARD_UNIT) 2>/dev/null)"; \
 	  if sudo env WEB_PORTS="$${ports:-80 443}" deploy/wg-guard.sh check; \
 	  then echo "wg0: web ports closed"; else echo "wg0: NOT closed, run: make deploy"; fi
 

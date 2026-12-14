@@ -265,9 +265,10 @@ note "Drops connections that arrive on wg0 for the ports Traefik listens on, so 
 note "can reach the console (or anything else behind Traefik on this server)."
 unit=/etc/systemd/system/vep-console-wg-guard.service
 if confirm "Install and start the firewall rules now? (needs root)" y; then
-  ask WEB_PORTS "Ports Traefik listens on" "$(v="$(sed -n 's/^Environment=WEB_PORTS=//p' "$unit" 2>/dev/null)"; echo "${v:-80 443}")"
+  ask WEB_PORTS "Ports Traefik listens on" "$(v="$(sed -n 's/^Environment="\{0,1\}WEB_PORTS=\([0-9 ]*\)"\{0,1\}$/\1/p' "$unit" 2>/dev/null)"; echo "${v:-80 443}")"
+  case "$WEB_PORTS" in *[!0-9\ ]*) die "Give port numbers separated by spaces, like: 80 443" ;; esac
   sed -e "s|/opt/ncubed/servers/vep-console/app|$APP_DIR|g" \
-      -e "s|^\[Service\]|[Service]\nEnvironment=WEB_PORTS=$WEB_PORTS|" \
+      -e "s|^\[Service\]|[Service]\nEnvironment=\"WEB_PORTS=$WEB_PORTS\"|" \
       "$APP_DIR/deploy/vep-console-wg-guard.service" | as_root tee "$unit" >/dev/null
   as_root systemctl daemon-reload
   as_root systemctl enable -q vep-console-wg-guard

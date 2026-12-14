@@ -21,7 +21,12 @@ missing=0
 
 rule() {  # rule <iptables|ip6tables> <chain> <match...>
   local tool=$1 chain=$2; shift 2
-  $tool -nL "$chain" >/dev/null 2>&1 || { echo "$tool: no chain $chain (is Docker running?)" >&2; missing=1; return; }
+  if ! $tool -nL "$chain" >/dev/null 2>&1; then
+    # No DOCKER-USER chain: Docker does not forward for this family (IPv6 is off in
+    # Docker by default), so there is nothing to close there. INPUT always exists.
+    [ "$chain" = DOCKER-USER ] && return
+    echo "$tool: cannot read chain $chain (run as root)" >&2; missing=1; return
+  fi
   case "$ACTION" in
     add)    $tool -C "$chain" "$@" >/dev/null 2>&1 || $tool -I "$chain" 1 "$@" ;;
     remove) while $tool -D "$chain" "$@" 2>/dev/null; do :; done ;;
