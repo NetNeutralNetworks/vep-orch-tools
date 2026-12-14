@@ -43,7 +43,7 @@ address that never answers. Tests and lint:
 The orchestration server has no route to Authentik, so the app never calls it
 (`app/oidc.py`). The browser goes to Authentik and comes back with an ID token; the
 app checks its signature against Authentik's public keys, which are pasted into
-`../env/.env` (`AUTHENTIK_JWKS`), and its issuer, audience, expiry and nonce. There
+`env/.env` (`AUTHENTIK_JWKS`), and its issuer, audience, expiry and nonce. There
 is no client secret. Paste the keys again when the provider's signing key changes.
 
 In Authentik: an OAuth2/OpenID provider with a **signing key selected** (without one
@@ -73,16 +73,24 @@ Check it from a VEP: `curl -m 5 -k https://<this server's wg0 address>/` must ti
 
 ## Production
 
-Layout `/opt/ncubed/servers/vep-console/{app,env,volumes}`, with `app/` this folder:
+Clone this repo anywhere on the orchestration server, then in `console/`:
 
-    mkdir -p ../env ../volumes/database
-    cp .env.example ../env/.env            # fill in; see the comments
-    cp compose.env.example ../env/compose.env
-    ln -s ../env/compose.env .env
-    sudo cp deploy/vep-console-wg-guard.service /etc/systemd/system/
-    sudo systemctl enable --now vep-console-wg-guard
-    sudo deploy/wg-guard.sh check
-    docker compose up -d --build
+    make configure    # lay out /opt/ncubed/servers/vep-console and ask for the settings
+    make up           # build and start, from /opt/ncubed/servers/vep-console/app
+
+`make configure` creates the ncubed layout around the checkout:
+
+    /opt/ncubed/servers/vep-console/
+      app -> <checkout>/console    a link; compose runs from here
+      env/                         .env (for the containers) and compose.env (for
+                                   compose; app/.env links to it), outside git
+      volumes/database/            the data
+
+It asks for the host name and the Authentik settings and generates the keys and
+passwords. Run it again to change a setting: earlier answers are the defaults, and
+existing keys and passwords are kept. `make deploy` does both steps and installs the
+firewall rules for `wg0` in between. After a `git pull`: `make up`. `make` lists the
+rest (`status`, `logs`, `stop`).
 
 Then sign in as an admin and set **Configuration → Device login**: the account that
 `ANSIBLE_USER` / `ANSIBLE_PASSWORD` held. It is stored encrypted with

@@ -2,7 +2,7 @@
 #
 #   /opt/ncubed/servers/vep-console/
 #     app/      this folder (console/ of vep-orch-tools); docker compose runs here
-#     env/      .env (into the containers), compose.env (symlinked to app/.env)
+#     env/      .env (into the containers), compose.env (app/.env links to it)
 #     volumes/  database/
 #
 # web: pages and Socket.IO, behind Traefik, no route to the devices and no device
