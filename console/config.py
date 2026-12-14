@@ -119,7 +119,7 @@ REDIS_URL = redis_url()
 # Written by the attestation-sync service of this repo (server/services).
 INVENTORY_FILE = os.environ.get("VEP_CONSOLE_INVENTORY",
                                 "/opt/ncubed/ansible/inventories/hosts.yaml")
-# The update packages (opt/ncubed/updates in this repo), as installed on the server.
+# The update packages: opt/ncubed/updates of this repo, mounted here by compose.
 UPDATES_DIR = os.environ.get("VEP_CONSOLE_UPDATES_DIR", "/opt/ncubed/updates")
 # What the header shows next to the page title: which orchestration server this is.
 SERVER_NAME_LABEL = os.environ.get("VEP_CONSOLE_SERVER_NAME", "orch")

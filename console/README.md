@@ -86,6 +86,10 @@ Clone this repo anywhere on the orchestration server, then in `console/`:
                                    compose; app/.env links to it), outside git
       volumes/database/            the data
 
+The update packages the console offers are the ones in the checkout
+(`opt/ncubed/updates`), not `/opt/ncubed/updates` on the server: a new version shows
+up after a `git pull`, without a restart.
+
 It asks for the host name and the Authentik settings and generates the keys and
 passwords. Run it again to change a setting: earlier answers are the defaults, and
 existing keys and passwords are kept. `make deploy` does both steps and installs the

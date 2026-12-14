@@ -65,8 +65,10 @@ services:
     container_name: vep-console
     networks: [netcube, vep-console]
     volumes:
-      # Read-only: which update versions exist, for the Run action page.
-      - /opt/ncubed/updates:/opt/ncubed/updates:ro
+      # Read-only: the update packages of this checkout (opt/ncubed/updates in the
+      # repo), for the version list of the Run action page. An absolute path from
+      # compose.env: app/ is a link, so ../opt would not lead into the checkout.
+      - "${UPDATES_DIR:?run make configure, it sets UPDATES_DIR in ../env/compose.env}:/opt/ncubed/updates:ro"
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}
@@ -99,7 +101,8 @@ services:
     stop_grace_period: 15m
     volumes:
       - /opt/ncubed/ansible/inventories:/opt/ncubed/ansible/inventories:ro
-      - /opt/ncubed/updates:/opt/ncubed/updates:ro
+      # The update packages of this checkout: what the update job copies to a VEP.
+      - "${UPDATES_DIR:?run make configure, it sets UPDATES_DIR in ../env/compose.env}:/opt/ncubed/updates:ro"
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}

@@ -20,6 +20,8 @@ BASE_DIR="${VEP_CONSOLE_HOME:-/opt/ncubed/servers/vep-console}"
 APP_DIR="$BASE_DIR/app"
 ENV_DIR="$BASE_DIR/env"
 VOLUMES_DIR="$BASE_DIR/volumes"
+# The update packages the console offers: the ones in this checkout.
+UPDATES_DIR="$(dirname "$SRC_DIR")/opt/ncubed/updates"
 ENV_FILE="$ENV_DIR/.env"
 COMPOSE_ENV="$ENV_DIR/compose.env"
 ORCH_CONFIG=/etc/ncubed/config/orchestration.yaml
@@ -81,18 +83,24 @@ elif [ -e "$APP_DIR" ]; then
 else note "Will create $APP_DIR as a link to it, with env/ and volumes/ next to it."
 fi
 
+if [ -d "$UPDATES_DIR" ]; then
+  newest="$(find "$UPDATES_DIR" -mindepth 1 -maxdepth 1 -type d -name '[0-9]*' -printf '%f\n' | sort | tail -1)"
+  ok "Update packages: $UPDATES_DIR (newest: ${newest:-none})"
+else
+  die "No update packages at $UPDATES_DIR: the console folder must stay inside its vep-orch-tools checkout."
+fi
+
 if [ "$START" = 1 ]; then
   docker network inspect netcube >/dev/null 2>&1 \
     || die "The Docker network 'netcube' does not exist. Traefik creates it: start Traefik first."
   ok "Network netcube (Traefik)"
-  for dir in /opt/ncubed/ansible/inventories /opt/ncubed/updates; do
-    if [ -d "$dir" ]; then ok "$dir"
-    else
-      warn "$dir does not exist: Docker would create it empty, owned by root."
-      note "It comes from server/install.sh of this repo (inventory) and opt/ncubed/updates (update packages)."
-      confirm "Continue without it?" n || die "Install it first."
-    fi
-  done
+  dir=/opt/ncubed/ansible/inventories
+  if [ -d "$dir" ]; then ok "$dir"
+  else
+    warn "$dir does not exist: Docker would create it empty, owned by root."
+    note "The attestation-sync service writes it (server/install.sh of this repo)."
+    confirm "Continue without it?" n || die "Install it first."
+  fi
   ip link show wg0 >/dev/null 2>&1 && ok "Tunnel interface wg0" \
     || warn "No wg0 interface here: the worker will not reach any VEP."
 fi
@@ -229,6 +237,8 @@ POSTGRES_PASSWORD=$PG_PASSWORD
 REDIS_PASSWORD=$REDIS_PASSWORD
 PG_PORT=$PG_PORT
 REDIS_PORT=$REDIS_PORT
+# The update packages of the checkout that app/ links to.
+UPDATES_DIR=$UPDATES_DIR
 ENV
 chmod 600 "$ENV_FILE" "$COMPOSE_ENV"
 # Compose reads app/.env for the values in compose.yml. Absolute: app is itself a
