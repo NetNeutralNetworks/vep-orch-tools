@@ -64,6 +64,10 @@ To install the server follow the following steps:
 2. execute `server/install.sh` which copies the services to /opt/ncubed/ and links them to de systemd services
 3. The required config will opened, edit this now or you will need to restart your services later. These configs are located in /etc/ncubed/config/
 
+## Fleet console
+A web console for the VEPs this server manages: status, updates, reboots and a shell, from the browser.
+To install it, see [console/README.md](console/README.md#install-on-an-orchestration-server).
+
 ## Ansible playbooks
 credentials need to be loaded into the environment variables
     export ANSIBLE_USER=<username>
