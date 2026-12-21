@@ -1,0 +1,132 @@
+#cloud-config
+# A VEP as a VM: the packages the boot disk installs, then the update's install.sh.
+# Log: /var/log/cloud-init-output.log
+ssh_pwauth: true
+package_update: true
+packages:
+  - wireguard
+  - git
+  - qemu-system-x86
+  - libvirt-daemon-system
+  - libvirt-clients
+  - python3-libvirt
+  - bridge-utils
+  - snmpd
+  - dnsmasq-base
+  - isc-dhcp-client
+  - dmidecode
+  - python3-yaml
+  - python3-requests
+  - python3-netifaces
+  - python3-systemd
+
+users:
+  - name: nc-admin
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+
+chpasswd:
+  list: |
+    nc-admin:${password}
+  expire: False
+
+write_files:
+  - path: /usr/local/share/ca-certificates/vep-lab-ca.crt
+    content: |
+      ${indent(6, ca_pem)}
+  # The ports of a hardware VEP that this VM does not have: the bond members.
+  - path: /etc/systemd/system/vep-lab-ports.service
+    content: |
+      [Unit]
+      Description=vep-lab: stand-in ports for the bonds
+      Before=ncubed-network.service
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/bin/sh -c 'for p in lab-b3 lab-b4 lab-b5 lab-b6; do ip link show $p >/dev/null 2>&1 || ip link add $p type dummy; done'
+      [Install]
+      WantedBy=multi-user.target
+  # The port layout for this VM, from the update's own "VM" layout.
+  - path: /opt/lab/ports.py
+    content: |
+      import sys, yaml
+      source, family, mgmt, wan = sys.argv[1:5]
+      layout = [c for c in yaml.safe_load(open(source)) if c.get("family") == "VM"][0]
+      layout["family"] = family
+      ports = layout["portconfig"]
+      ports["MGMT"] = {0: mgmt}
+      ports["WAN"] = {0: wan, 1: "lab-wan1", 2: "lab-wan2"}
+      ports["BONDS"][0]["interfaces"] = ["lab-b3", "lab-b4"]
+      ports["BONDS"][1]["interfaces"] = ["lab-b5", "lab-b6"]
+      print(yaml.safe_dump([layout], sort_keys=False))
+  - path: /opt/lab/setup.sh
+    permissions: '0700'
+    content: |
+      #!/bin/bash
+      set -x
+      update-ca-certificates
+      hostnamectl hostname netcube-${name}
+
+      # The NIC on the WAN network is added after the VM exists: wait for it. It is
+      # the one that is not the default route.
+      MGMT=$(ip -o -4 route show default | awk '{print $5; exit}')
+      MAC=$(cat /sys/class/net/$MGMT/address)
+      WAN=
+      for i in $(seq 1 120); do
+        for n in $(ls /sys/class/net); do
+          [ -e "/sys/class/net/$n/device" ] && [ "$n" != "$MGMT" ] && WAN=$n
+        done
+        [ -n "$WAN" ] && break
+        sleep 5
+      done
+      [ -n "$WAN" ] || { echo "lab: no second NIC appeared"; exit 1; }
+
+      git clone -b '${repo_ref}' '${repo_url}' /home/nc-admin/vep-orch-tools
+      chown -R nc-admin: /home/nc-admin/vep-orch-tools
+      UPDATE=/opt/ncubed/updates/${vep_version}
+      mkdir -p /opt/ncubed/updates /opt/ncubed/config/local
+      cp -r /home/nc-admin/vep-orch-tools$UPDATE /opt/ncubed/updates/
+      chown -R nc-admin: /opt/ncubed/updates
+
+      cd /opt/ncubed/config/local
+      echo "attestation_server: ${das_host}" > attestation.yaml
+
+      # The software picks its port layout by the hardware family it reads.
+      FAMILY=$(dmidecode -s system-family | xargs)
+      python3 /opt/lab/ports.py $UPDATE/ncubed/config/global/network.yaml "$FAMILY" "$MGMT" "$WAN" > network.yaml
+
+      # install.sh replaces netplan: management stays on DHCP, on the bridge the
+      # software expects, with the NIC's own MAC (CloudStack answers only that one).
+      cat > netplan-config.yaml <<NET
+      network:
+        version: 2
+        renderer: networkd
+        ethernets:
+          $MGMT:
+            optional: true
+            dhcp4: no
+        bridges:
+          br-MGMT:
+            optional: true
+            interfaces: [$MGMT]
+            macaddress: "$MAC"
+            dhcp4: yes
+            dhcp4-overrides:
+              route-metric: 200
+            parameters:
+              stp: false
+      NET
+      chmod 600 netplan-config.yaml
+
+      systemctl daemon-reload
+      systemctl enable --now vep-lab-ports.service
+      bash $UPDATE/install.sh --skip_version_check
+
+      # The callhome service reads the layout from config/global, which install.sh
+      # just replaced. A later update replaces it again: repeat these two lines.
+      cp network.yaml /opt/ncubed/config/global/network.yaml
+      systemctl restart ncubed-callhome ncubed-watchdog
+      echo "lab: done"
+
+runcmd:
+  - [bash, /opt/lab/setup.sh]

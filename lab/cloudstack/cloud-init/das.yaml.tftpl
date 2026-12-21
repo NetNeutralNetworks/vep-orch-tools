@@ -1,0 +1,33 @@
+#cloud-config
+# The DAS host: Docker and a certificate for https://<its address>. The DAS software
+# itself is not installed here.
+hostname: vep-lab-das
+ssh_pwauth: true
+package_update: true
+packages: [docker.io, docker-compose-v2, git]
+
+users:
+  - name: nc-admin
+    groups: [docker]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+
+chpasswd:
+  list: |
+    nc-admin:${password}
+  expire: False
+
+write_files:
+  - path: /opt/das/tls/ca.crt
+    content: |
+      ${indent(6, ca_pem)}
+  - path: /opt/das/tls/das.crt
+    content: |
+      ${indent(6, cert_pem)}
+  - path: /opt/das/tls/das.key
+    permissions: '0600'
+    content: |
+      ${indent(6, key_pem)}
+
+runcmd:
+  - [systemctl, enable, --now, docker]

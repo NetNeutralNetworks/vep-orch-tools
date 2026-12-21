@@ -1,0 +1,7 @@
+api_url      = "https://cloudstack.example/client/api"
+api_key      = ""
+secret_key   = ""
+project      = "vep-lab"
+lab_password = ""
+github_pat   = ""
+orch_tokens  = ["", ""]

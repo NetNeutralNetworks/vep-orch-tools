@@ -1,0 +1,97 @@
+#cloud-config
+# An orchestration server: what install.py and server/install.sh of the repo do,
+# without their questions. Log: /var/log/cloud-init-output.log
+hostname: vep-lab-${name}
+ssh_pwauth: true
+package_update: true
+packages:
+  - wireguard
+  - python3-pip
+  - python3-yaml
+  - python3-requests
+  - python3-systemd
+  - sshpass
+  - ansible
+  - git
+  - make
+  - docker.io
+  - docker-compose-v2
+
+users:
+  - name: nc-admin
+    groups: [docker]
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+
+chpasswd:
+  list: |
+    nc-admin:${password}
+  expire: False
+
+write_files:
+  - path: /usr/local/share/ca-certificates/vep-lab-ca.crt
+    content: |
+      ${indent(6, ca_pem)}
+  - path: /etc/ncubed/config/orchestration.yaml
+    permissions: '0600'
+    content: |
+      ---
+      INVENTORY_FILE: '/opt/ncubed/ansible/inventories/hosts.yaml'
+      KNOWN_HOSTS_FILE: '/etc/ssh/ssh_known_hosts'
+      LOG_FILE: '/var/log/ncubed.attestation_sync.log'
+      DAS_SERVER: "${das_url}"
+      TOKEN: "${token}"
+      IPV4_PREFIX: "100.71"
+      IPV6_SUPERNET: "${ipv6_supernet}"
+  - path: /opt/lab/setup.sh
+    permissions: '0700'
+    content: |
+      #!/bin/bash
+      set -x
+      update-ca-certificates
+
+      # The NIC on the WAN network is added after the VM exists: wait for it. It is
+      # the one that is not the default route.
+      MGMT=$(ip -o -4 route show default | awk '{print $5; exit}')
+      WAN=
+      for i in $(seq 1 120); do
+        for n in $(ls /sys/class/net); do
+          [ -e "/sys/class/net/$n/device" ] && [ "$n" != "$MGMT" ] && WAN=$n
+        done
+        [ -n "$WAN" ] && break
+        sleep 5
+      done
+      [ -n "$WAN" ] || { echo "lab: no second NIC appeared"; exit 1; }
+
+      # It goes into the UNTRUST namespace (server/services/network.service).
+      cat > /etc/ncubed/config/network.yaml <<NET
+      netnamespaces:
+      - name: 'UNTRUST'
+        interfaces:
+        - name: '$WAN'
+          ip: '${wan_ip}/${wan_prefix}'
+          routes:
+          - to: '0.0.0.0/0'
+            via: '${wan_gw}'
+          nameservers:
+            addresses:
+            - ${wan_gw}
+      NET
+
+      git clone -b '${repo_ref}' '${repo_url}' /home/nc-admin/vep-orch-tools
+      chown -R nc-admin: /home/nc-admin/vep-orch-tools
+
+      # server/install.sh without the editor and the watch at its end. The uplink
+      # service is left out: it sets up IPsec and a default route for production.
+      mkdir -p /opt/ncubed
+      cp -p -r /home/nc-admin/vep-orch-tools/server/* /opt/ncubed/
+      for s in network attestation-sync; do
+        chmod +x /opt/ncubed/services/$s.service/install
+        /opt/ncubed/services/$s.service/install
+      done
+      systemctl daemon-reload
+      echo "lab: done"
+
+runcmd:
+  - [systemctl, enable, --now, docker]
+  - [bash, /opt/lab/setup.sh]
