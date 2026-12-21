@@ -2,6 +2,7 @@
 here asks a question)."""
 import logging
 
+from flask import request
 from flask_login import current_user
 from flask_socketio import emit, join_room
 
@@ -47,6 +48,15 @@ def register_events(socketio, db):
         if not current_user.is_authenticated:
             return False
         join_room(user_room(current_user.id))
+
+    # The only disconnect handler: Socket.IO keeps one per event, so a second
+    # registration elsewhere would silently replace this one.
+    @socketio.on("disconnect")
+    def handle_disconnect(*_args):
+        from . import live, shell
+
+        shell.end(request.sid)
+        live.forget(request.sid)
 
     @socketio.on("join_task")
     def handle_join_task(data):

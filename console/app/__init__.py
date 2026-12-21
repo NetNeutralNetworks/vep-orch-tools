@@ -126,6 +126,16 @@ init_socketio(socketio)
 configure_signals(app.config.get("REDIS_URL"))
 register_events(socketio, db)
 
+from .shell import register_shell  # noqa: E402
+
+# A live shell on a device (app/shell.py).
+register_shell(socketio, db)
+
+from .live import register_live  # noqa: E402
+
+# The device page's live parts: WAN namespaces and service logs (app/live.py).
+register_live(socketio, db)
+
 
 @app.route("/health")
 def health():

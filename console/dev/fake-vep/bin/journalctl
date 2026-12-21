@@ -1,0 +1,4 @@
+#!/bin/bash
+# journalctl -u <unit> ...
+unit=unknown; while [ $# -gt 0 ]; do [ "$1" = -u ] && unit=$2; shift; done
+echo "$(date -Is) $(hostname) systemd[1]: Started $unit."

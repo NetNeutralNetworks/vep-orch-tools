@@ -10,7 +10,7 @@ from datetime import datetime
 from flask import abort, flash, g, redirect, request, url_for
 from flask_appbuilder import BaseView, expose, has_access, permission_name
 
-from .. import actions, appbuilder, db, rollouts
+from .. import actions, appbuilder, db, live, rollouts
 from ..helpers import ssh
 from ..jobs import start_job
 from ..models.device import Device
@@ -94,8 +94,23 @@ class FleetView(BaseView):
         return self.render_template("device.html", title=device.name, device=device,
                                     fingerprint=ssh.line_fingerprint(device.ssh_host_key),
                                     tasks=tasks, actions=actions.ACTIONS.values(),
+                                    log_services=list(live.SERVICE_LOGS),
+                                    log_lines=live.LOG_LINES,
                                     latest=_latest(), now=datetime.utcnow(),
                                     crumbs=[("Fleet", url_for("FleetView.index"))])
+
+    @expose("/<int:device_id>/shell")
+    @has_access
+    def shell(self, device_id):
+        """The terminal page. The shell itself opens over Socket.IO (app/shell.py),
+        which checks can_shell again."""
+        device = db.session.get(Device, device_id) or abort(404)
+        if device.removed_at:
+            abort(404)
+        return self.render_template(
+            "device_shell.html", title=f"Shell on {device.name}", device=device,
+            crumbs=[("Fleet", url_for("FleetView.index")),
+                    (device.name, url_for("FleetView.show", device_id=device.id))])
 
     @expose("/<int:device_id>/refresh", methods=["POST"])
     @has_access

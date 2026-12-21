@@ -1,0 +1,6 @@
+#!/bin/bash
+# "curl ifconfig.me" from inside a namespace: only WAN0 has internet.
+case "$*" in
+  *ifconfig.me*) [ "$FAKE_NETNS" = ns_WAN0 ] && echo "203.0.113.$(( $(hostname | cksum | cut -d' ' -f1) % 200 + 10 ))" || exit 7 ;;
+  *) exit 6 ;;
+esac

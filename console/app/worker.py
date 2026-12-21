@@ -2,6 +2,9 @@
 
     celery -A app.worker:celery worker     (compose service "worker")
     celery -A app.worker:celery beat       (compose service "beat")
+    celery -A app.worker:celery worker -Q shell --pool threads
+                                           (compose service "shell": live shells,
+                                            app/shell.py; VEP_CONSOLE_SHELL_WORKER=1)
 
 The web only enqueues (helpers.task_runner.enqueue). A task's live log reaches the
 browser through Socket.IO's Redis message queue; cancel requests come back through
@@ -14,6 +17,7 @@ reboot is not idempotent. It is marked as interrupted when the worker starts aga
 from __future__ import annotations
 
 import logging
+import os
 
 from celery import Celery
 from celery.signals import (
@@ -55,6 +59,10 @@ celery.conf.update(
     # Longer than the longest job, so Redis never hands a running job to another worker.
     broker_transport_options={"visibility_timeout": 3 * 3600},
     broker_connection_retry_on_startup=True,
+    # Live shells have their own worker, so they never take a job's place.
+    task_routes={"vep_console.shell": {"queue": "shell"},
+                 "vep_console.device_wan": {"queue": "shell"},
+                 "vep_console.device_log": {"queue": "shell"}},
     beat_schedule={
         "sync-inventory": {"task": "vep_console.sync_inventory", "schedule": 30.0,
                            "options": _every(30)},
@@ -110,6 +118,27 @@ def reap_stale_tasks():
     task_runner.reap_stale_tasks(app, db)
 
 
+@celery.task(name="vep_console.shell")
+def shell(session_id, sid, device_id, cols, rows, username):
+    from . import shell as shell_sessions
+
+    shell_sessions.run_session(app, db, session_id, sid, device_id, cols, rows, username)
+
+
+@celery.task(name="vep_console.device_wan")
+def device_wan(sid, device_id):
+    from . import live
+
+    live.read_wan(app, db, sid, device_id)
+
+
+@celery.task(name="vep_console.device_log")
+def device_log(sid, device_id, service):
+    from . import live
+
+    live.read_log(app, db, sid, device_id, service)
+
+
 @worker_process_init.connect
 def _per_process(**_):
     """Each forked worker process: its own database connections (never the parent's
@@ -125,7 +154,10 @@ def _per_process(**_):
 @worker_ready.connect
 def _mark_interrupted(**_):
     """There is one worker: a job still RUNNING when it starts died with the previous
-    one (a crash, or a stop that outlasted the grace period)."""
+    one (a crash, or a stop that outlasted the grace period). Not for the shell
+    worker: it runs no jobs, and its restart says nothing about them."""
+    if os.environ.get("VEP_CONSOLE_SHELL_WORKER") == "1":
+        return
     task_runner.mark_interrupted(app, db)
 
 

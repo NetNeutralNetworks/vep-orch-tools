@@ -354,3 +354,8 @@ th:hover .nc-colfilter-btn, .nc-colfilter-btn:focus { opacity: 1; }
 /* A choice card that is a link (the device page's actions). */
 a.nc-choice, a.nc-choice:hover { display: block; text-decoration: none; }
 a.nc-choice:hover .nc-choice-body { border-color: var(--nc-teal); }
+
+/* A service log read from a device (device page). */
+.nc-live-log { background: #0d1b22; color: #d7e3e8; border: 0; border-radius: var(--nc-radius);
+  padding: 12px 14px; max-height: 480px; overflow: auto; font-size: 12.5px; white-space: pre-wrap;
+  word-break: break-word; margin: 0; }

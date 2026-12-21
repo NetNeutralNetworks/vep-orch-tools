@@ -1,10 +1,17 @@
 #!/bin/bash
-# The few shapes of `ip` the console asks for.
+# The few shapes of `ip` the console asks for. WAN0 has internet and the tunnel,
+# WAN1 a link without internet, WAN2 no link.
 case "$*" in
   "netns"|"netns list") printf 'ns_WAN0 (id: 0)\nns_WAN1 (id: 1)\nns_WAN2 (id: 2)\n' ;;
   "-br addr") printf 'lo UNKNOWN 127.0.0.1/8\nwg_0_ns_WAN0 UNKNOWN fd71::12/128\n' ;;
   "-n ns_WAN0 -br link"|"-n ns_WAN1 -br link") printf 'lo UNKNOWN\nbr-WAN_e UP 00:00:00:00:00:01\n' ;;
   "-n ns_WAN2 -br link") printf 'lo UNKNOWN\nbr-WAN_e DOWN 00:00:00:00:00:02\n' ;;
-  netns\ exec\ *) shift 3; exec "$@" ;;
+  "-n ns_WAN0 -br addr") printf 'lo UNKNOWN 127.0.0.1/8\nbr-WAN_e UP 192.168.1.23/24 fe80::1/64\nbr-WAN_nat UP 100.71.0.1/24\n' ;;
+  "-n ns_WAN1 -br addr") printf 'lo UNKNOWN 127.0.0.1/8\nbr-WAN_e UP 10.20.0.7/24\n' ;;
+  "-n ns_WAN2 -br addr") printf 'lo UNKNOWN 127.0.0.1/8\nbr-WAN_e DOWN\n' ;;
+  "-n ns_WAN0 route show default") echo "default via 192.168.1.1 dev br-WAN_e proto dhcp metric 100" ;;
+  "-n ns_WAN1 route show default") echo "default via 10.20.0.1 dev br-WAN_e" ;;
+  "-n ns_WAN2 route show default") ;;
+  netns\ exec\ *) export FAKE_NETNS="$3"; shift 3; exec "$@" ;;
   *) echo "fake ip: unsupported: $*" >&2; exit 1 ;;
 esac

@@ -6,10 +6,10 @@
 #     volumes/  database/
 #
 # web: pages and Socket.IO, behind Traefik, no route to the devices and no device
-# login. worker: runs the tasks; the only container that reaches the VEPs. It is on
-# the host's network because wg0 lives in the server's root namespace, so it reaches
-# Postgres and Redis through ports published on 127.0.0.1. It runs as uid 10001 and
-# needs no extra capabilities.
+# login. worker: runs the tasks; shell: live shells and reads. Only these two reach the
+# VEPs. They are on the host's network because wg0 lives in the server's root
+# namespace, so they reach Postgres and Redis through ports published on 127.0.0.1.
+# They run as uid 10001 and need no extra capabilities.
 # Development: compose.dev.yml.
 name: vep-console
 
@@ -103,6 +103,24 @@ services:
       - /opt/ncubed/ansible/inventories:/opt/ncubed/ansible/inventories:ro
       # The update packages of this checkout: what the update job copies to a VEP.
       - "${UPDATES_DIR:?run make configure, it sets UPDATES_DIR in ../env/compose.env}:/opt/ncubed/updates:ro"
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+
+  # Live shells on devices (app/shell.py) and the device page's live reads
+  # (app/live.py): holds the SSH sessions the browser talks to. Like the worker it reaches the VEPs and listens on nothing.
+  shell:
+    <<: *app
+    container_name: vep-console-shell
+    network_mode: host
+    environment:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: ${PG_PORT:-55432}
+      REDIS_HOST: 127.0.0.1
+      REDIS_PORT: ${REDIS_PORT:-56379}
+      VEP_CONSOLE_SHELL_WORKER: "1"
+    command: ["sh", "-c", "exec celery -A app.worker:celery worker -Q shell -n shell@%h --pool threads --loglevel=info --concurrency=$${VEP_CONSOLE_SHELLS:-20}"]
     depends_on:
       postgres: {condition: service_healthy}
       redis: {condition: service_healthy}

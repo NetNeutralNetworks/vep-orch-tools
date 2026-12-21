@@ -8,6 +8,9 @@ if [ -n "$VEP_CLUSTER" ]; then
   printf -- '---\ncluster:\n  name: %s\n  member: %s\n  size: 2\n' "${VEP_CLUSTER%%:*}" "${VEP_CLUSTER##*:}" > /opt/ncubed/config/local/system.yaml
 fi
 echo 7 > /var/tmp/pending-updates
+for log in networkd callhome monitoring watchdogd; do
+  for i in 1 2 3; do echo "$(date '+%Y-%m-%d %H:%M:%S'),00$i - ncubed $log - INFO - example line $i of the $log log"; done > /var/log/ncubed.$log.log
+done
 while true; do
   /usr/sbin/sshd -D -e &
   pid=$!

@@ -68,6 +68,21 @@ services:
       redis: {condition: service_healthy}
       migrate: {condition: service_completed_successfully}
 
+  # Live shells (app/shell.py). Restart it after editing that file.
+  shell:
+    <<: *app
+    environment:
+      VEP_CONSOLE_DEV: "1"
+      POSTGRES_PASSWORD: dev
+      REDIS_PASSWORD: dev
+      VEP_CONSOLE_SHELL_WORKER: "1"
+    command: ["celery", "-A", "app.worker:celery", "worker", "-Q", "shell", "-n", "shell@%h",
+              "--pool", "threads", "--concurrency=4", "--loglevel=info"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      migrate: {condition: service_completed_successfully}
+
   beat:
     <<: *app
     command: ["celery", "-A", "app.worker:celery", "beat", "--loglevel=info",

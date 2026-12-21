@@ -1,0 +1,87 @@
+{% extends "appbuilder/base.html" %}
+{# A live shell on a device, as nc-inflator's vtysh page. The session lives in the
+   shell worker (app/shell.py); this page only relays keys and output. #}
+
+{% block head_css %}
+{{ super() }}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.min.css">
+<style>
+  .nc-shell { background: #0d1b22; border-radius: var(--nc-radius); padding: 8px; height: calc(100vh - 250px); min-height: 320px; }
+  .nc-shell .xterm { height: 100%; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="nc-page">
+<section class="panel panel-default">
+  <div class="panel-heading">
+    <h3 class="panel-title">Shell on {{ device.name }}</h3>
+    <span class="nc-panel-link"><span id="ncShellState" class="text-muted" role="status">Connecting…</span>
+      <button type="button" id="ncShellAgain" class="btn btn-xs btn-default" style="display: none">Reconnect</button>
+      <a class="btn btn-xs btn-default" href="{{ url_for('FleetView.show', device_id=device.id) }}">Back to the device</a></span>
+  </div>
+  <div class="panel-body">
+    {% if not device.reachable %}
+    <div class="alert alert-warning">This device has not answered over the tunnel recently, so the shell may not open.</div>
+    {% endif %}
+    <div id="ncShell" class="nc-shell"></div>
+    <p class="help-block">A live shell on the device, as the device login: what you type runs there, and <code>sudo</code> works.
+      Opening and closing it are in the audit log; what you type is not recorded. It closes after
+      15 minutes without input. A command that restarts the network may cut it off.</p>
+  </div>
+</section>
+</div>
+{% endblock %}
+
+{% block tail_js %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-fit@0.10.0/lib/addon-fit.min.js"></script>
+<script>
+(function () {
+  var state = document.getElementById('ncShellState');
+  var again = document.getElementById('ncShellAgain');
+  var term = new Terminal({cursorBlink: true, fontSize: 14, scrollback: 5000,
+                           fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+                           theme: {background: '#0d1b22'}});
+  var fit = new FitAddon.FitAddon();
+  term.loadAddon(fit);
+  term.open(document.getElementById('ncShell'));
+  fit.fit();
+  var socket = io();
+  var open = false;
+  var waiting = null;
+
+  function closed(reason) {
+    open = false;
+    clearTimeout(waiting);
+    state.textContent = reason;
+    term.write('\r\n\x1b[33m' + reason + '\x1b[0m\r\n');
+    again.style.display = '';
+  }
+  function connect() {
+    state.textContent = 'Connecting…'; again.style.display = 'none';
+    socket.emit('shell_open', {device_id: {{ device.id }}, cols: term.cols, rows: term.rows});
+    clearTimeout(waiting);
+    // Nothing back at all: the shell worker is not running.
+    waiting = setTimeout(function () { if (!open) closed('No answer from the shell worker.'); }, 30000);
+  }
+  socket.on('connect', connect);
+  socket.on('shell_opened', function () {
+    open = true; clearTimeout(waiting); state.textContent = 'Connected'; term.focus();
+  });
+  socket.on('shell_output', function (d) { term.write(d.data); });
+  socket.on('shell_closed', function (d) { closed(d.reason || 'Closed.'); });
+  socket.on('disconnect', function () {
+    open = false; state.textContent = 'Disconnected'; again.style.display = '';
+  });
+  term.onData(function (data) { if (open) socket.emit('shell_input', {data: data}); });
+  again.addEventListener('click', function () { term.reset(); connect(); });
+  window.addEventListener('resize', function () {
+    fit.fit();
+    if (open) socket.emit('shell_resize', {cols: term.cols, rows: term.rows});
+  });
+  window.addEventListener('beforeunload', function () { socket.emit('shell_close'); });
+})();
+</script>
+{% endblock %}

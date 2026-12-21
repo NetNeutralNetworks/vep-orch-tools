@@ -14,6 +14,9 @@
     <div class="col-md-6">
       <section class="panel panel-default">
         <div class="panel-heading"><h3 class="panel-title">Details</h3>
+          {% if may('can_shell', 'FleetView') and not device.removed_at %}
+          <a class="btn btn-xs btn-default nc-panel-link" href="{{ url_for('FleetView.shell', device_id=device.id) }}"><i class="fa fa-terminal"></i> Open shell</a>
+          {% endif %}
           {% if may('can_refresh', 'FleetView') and not device.removed_at %}
           <form method="post" action="{{ url_for('FleetView.refresh', device_id=device.id) }}" class="nc-panel-link" style="margin: 0">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -59,6 +62,38 @@
     </div>
   </div>
 
+  {% if not device.removed_at %}
+  {# Read from the device when the page opens or on request (static/js/device-live.js). #}
+  <div id="ncLive" data-device="{{ device.id }}" data-reachable="{{ 1 if device.reachable else 0 }}"
+       data-wan="{{ (device.wan or {}) | tojson | forceescape }}">
+  <section class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">WAN namespaces</h3>
+      <span class="nc-panel-link"><span id="ncWanState" class="text-muted" role="status"></span>
+        <button type="button" id="ncWanAgain" class="btn btn-xs btn-default" disabled><i class="fa fa-refresh"></i> Read again</button></span></div>
+    <div class="table-responsive">
+    <table class="table" data-nc-nofilter data-nc-norowlink>
+      <thead><tr><th>Namespace</th><th>State</th><th>Public address</th><th>Addresses</th><th>Gateway</th><th>WireGuard tunnels over it</th></tr></thead>
+      <tbody id="ncWanBody"><tr><td colspan="6" class="text-muted">Waiting for the connection…</td></tr></tbody>
+    </table>
+    </div>
+    <div class="panel-footer nc-legend"><span>Read live from the device. The public address is what ifconfig.me sees from inside each namespace. The state is from the last status check.</span></div>
+  </section>
+
+  <section class="panel panel-default">
+    <div class="panel-heading"><h3 class="panel-title">Service logs</h3>
+      <span class="nc-panel-link text-muted" id="ncLogState" role="status">The last {{ log_lines }} lines, read from the device when you choose a service</span></div>
+    <div class="panel-body">
+      <div class="nc-toolbar" style="margin: 0 0 10px">
+        {% for service in log_services %}
+        <button type="button" class="btn btn-sm btn-default" data-nc-log="{{ service }}">{{ service }}</button>
+        {% endfor %}
+      </div>
+      <pre id="ncLogOut" class="nc-live-log" style="display: none" tabindex="0" aria-label="Service log"></pre>
+    </div>
+  </section>
+  </div>
+  {% endif %}
+
   {% if may('can_run', 'FleetView') and not device.removed_at %}
   <section class="panel panel-default">
     <div class="panel-heading"><h3 class="panel-title">Actions</h3>
@@ -95,4 +130,9 @@
     {% endif %}
   </section>
 </div>
+{% endblock %}
+
+{% block tail_js %}
+{{ super() }}
+<script src="{{ url_for('static', filename='js/device-live.js') }}"></script>
 {% endblock %}

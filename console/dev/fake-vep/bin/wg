@@ -1,0 +1,10 @@
+#!/bin/bash
+# wg show all <field>: one tunnel over WAN0 and a stale one over WAN1.
+now=$(date +%s)
+case "$*" in
+  "show all endpoints") printf 'wg_0_ns_WAN0\tPEERKEY0=\t198.51.100.10:51820\nwg_1_ns_WAN1\tPEERKEY1=\t198.51.100.20:51820\n' ;;
+  "show all latest-handshakes") printf 'wg_0_ns_WAN0\tPEERKEY0=\t%s\nwg_1_ns_WAN1\tPEERKEY1=\t0\n' "$((now - 37))" ;;
+  "show all transfer") printf 'wg_0_ns_WAN0\tPEERKEY0=\t48234112\t9123840\nwg_1_ns_WAN1\tPEERKEY1=\t0\t1480\n' ;;
+  "show interfaces") echo "wg_0_ns_WAN0 wg_1_ns_WAN1" ;;
+  *) exit 1 ;;
+esac

@@ -66,7 +66,7 @@ _READ = [
 FAB_ROLES = {
     "Viewer": _READ,
     "Operator": _READ + [
-        ["FleetView", "can_run$|can_refresh$"],
+        ["FleetView", "can_run$|can_refresh$|can_shell$"],
         ["TasksView", "can_cancel$"],
         ["RolloutsView", "can_stop$"],
     ],
