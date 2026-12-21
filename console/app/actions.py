@@ -30,9 +30,10 @@ class Action:
 
 ACTIONS = {a.id: a for a in [
     Action("update_ncubed", "Update ncubed software", HIGH,
-           "Copies the chosen update to the device and runs its install.sh.",
+           "Copies the chosen update to /opt/ncubed/updates on the device and runs its "
+           "install.sh.",
            "Restarts the ncubed network services. Expect a short WAN interruption.",
-           "playbooks/nc-update_opt_ncubed.yaml"),
+           "playbooks/nc-copy_updates.yaml and nc-update_opt_ncubed.yaml"),
     Action("upgrade_packages", "Upgrade Ubuntu packages", MEDIUM,
            "Runs apt update and upgrades all packages through the active WAN namespace.",
            "Services may restart. With reboot enabled the device is offline for a few "

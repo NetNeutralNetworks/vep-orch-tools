@@ -310,12 +310,18 @@ def update_ncubed(device_id, version, ctx=None):
     if before and not upgradeable(before, target):
         ctx.error(f"{before} can't go to {version} directly: install "
                   f"{target.get('lowest_previous_version')} first.")
-    staging = "/tmp/ncubed_update"  # noqa: S108 (on the device, as the playbook used)
+    # On the device the package goes where playbooks/nc-copy_updates.yaml put it, and
+    # stays there: /opt/ncubed/updates/<version>. Other versions are left alone.
+    updates = "/opt/ncubed/updates"
+    package = f"{updates}/{shlex.quote(version)}"
     with _connect(device_id, ctx) as conn:
-        conn.run(f"rm -rf {staging} && mkdir -p {staging}", ctx=ctx)
-        ctx.log(f"Copying {version} to the device.")
-        conn.put(str(source), staging, recursive=True)
-    code = run_detached(device_id, f"bash {staging}/{shlex.quote(version)}/install.sh", ctx)
+        # The folder belongs to the login account so it can copy into it (as the
+        # playbook arranged); an earlier copy of this version is replaced.
+        conn.run(f"mkdir -p {updates} && chown {shlex.quote(conn.user)}: {updates} "
+                 f"&& rm -rf {package}", sudo=True, ctx=ctx)
+        ctx.log(f"Copying {version} to {updates} on the device.")
+        conn.put(str(source), updates, recursive=True)
+    code = run_detached(device_id, f"bash {package}/install.sh", ctx)
     if code != 0:
         ctx.error(f"install.sh ended with exit code {code}.")
     after = _read_status(device_id, ctx)["ncubed_version"]
