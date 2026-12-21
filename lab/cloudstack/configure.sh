@@ -18,6 +18,11 @@ current_token() {  # current_token <1|2>: that entry of orch_tokens
   sed -n 's/^orch_tokens[[:space:]]*=[[:space:]]*\[\(.*\)\][[:space:]]*$/\1/p' "$FILE" \
     | awk -F'"' -v n="$1" '{print $(2 * n)}'
 }
+current_cidrs() {  # the stored admin_cidrs, as "a, b"
+  [ -f "$FILE" ] || return 0
+  sed -n 's/^admin_cidrs[[:space:]]*=[[:space:]]*\[\(.*\)\][[:space:]]*$/\1/p' "$FILE" | head -1 \
+    | tr -d '" ' | sed 's/,/, /g'
+}
 # "\" and '"' are escaped, and so are Terraform's own "${" and "%{".
 quoted() { printf '"%s"' "$(printf '%s' "$1" | sed -e 's/[\\"]/\\&/g' -e 's/\([$%]\){/\1\1{/g')"; }
 
@@ -43,6 +48,31 @@ ask_secret() {  # ask_secret <variable> <question> <current value> [required]: n
   done
   printf -v "$1" '%s' "$answer"
 }
+valid_cidr() {  # valid_cidr <text>: is it an IPv4 range like 203.0.113.0/24?
+  local octet
+  [[ "$1" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})/([0-9]|[12][0-9]|3[0-2])$ ]] || return 1
+  for octet in "${BASH_REMATCH[@]:1:4}"; do
+    [ "$((10#$octet))" -le 255 ] || return 1
+  done
+}
+ask_cidrs() {  # ask_cidrs <variable> <question> <default>: stores them as "a", "b"
+  local given parts cidr ok list
+  while true; do
+    ask given "$2" "$3"
+    IFS=', ' read -r -a parts <<< "$given"
+    ok=yes list=""
+    for cidr in "${parts[@]}"; do
+      if valid_cidr "$cidr"; then
+        list+="${list:+, }\"$cidr\""
+      else
+        echo "  Not an IPv4 range like 203.0.113.0/24: $cidr"
+        ok=no
+      fi
+    done
+    if [ "$ok" = yes ] && [ -n "$list" ]; then break; fi
+  done
+  printf -v "$1" '%s' "$list"
+}
 
 [ -f "$FILE" ] && echo "Found $FILE: its values are the defaults."
 
@@ -60,6 +90,7 @@ v="$(current zone)";             ask ZONE "Zone" "${v:-DC0002}"
 v="$(current service_offering)"; ask OFFERING "Service offering for the VMs" "${v:-M Instance}"
 v="$(current server_template)";  ask SERVER_TEMPLATE "Template for the DAS host and orchestration servers" "${v:-Ubuntu Server 24.04 LTS}"
 v="$(current vep_template)";     ask VEP_TEMPLATE "Template for the VEPs (Ubuntu 22.04)" "${v:-Ubuntu Server 22.04 LTS}"
+v="$(current_cidrs)";            ask_cidrs ADMIN_CIDRS "Ranges that may reach the SSH ports (comma separated)" "${v:-10.0.0.0/8, 192.168.0.0/16}"
 
 echo "The lab"
 ask_secret LAB_PASSWORD "Password for nc-admin on every VM" "$(current lab_password)"
@@ -81,6 +112,7 @@ zone             = $(quoted "$ZONE")
 service_offering = $(quoted "$OFFERING")
 server_template  = $(quoted "$SERVER_TEMPLATE")
 vep_template     = $(quoted "$VEP_TEMPLATE")
+admin_cidrs      = [$ADMIN_CIDRS]
 lab_password     = $(quoted "$LAB_PASSWORD")
 github_pat       = $(quoted "$GITHUB_PAT")
 repo_ref         = $(quoted "$REPO_REF")
