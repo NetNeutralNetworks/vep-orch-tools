@@ -25,7 +25,7 @@ terraform {
   required_providers {
     cloudstack = {
       source  = "cloudstack/cloudstack"
-      version = "0.6.0"
+      version = "0.7.0"
     }
     tls = {
       source  = "hashicorp/tls"
@@ -74,9 +74,9 @@ locals {
 
 # ----- Project -----
 resource "cloudstack_project" "lab" {
-  count       = var.create_project ? 1 : 0
-  name        = var.project
-  displaytext = "VEP lab"
+  count        = var.create_project ? 1 : 0
+  name         = var.project
+  display_text = "VEP lab"
 }
 
 # ----- Networks -----
