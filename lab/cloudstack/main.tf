@@ -63,7 +63,7 @@ locals {
 resource "cloudstack_project" "lab" {
   count        = var.create_project ? 1 : 0
   name         = var.project
-  display_text = "VEP lab"
+  displaytext  = "VEP lab"
 }
 
 # ----- Networks -----
