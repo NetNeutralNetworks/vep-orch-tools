@@ -48,6 +48,16 @@ variable "admin_cidrs" {
   description = "Who may reach the forwarded SSH ports"
   default     = ["10.0.0.0/8", "192.168.0.0/16"]
 }
+variable "vep_cidrs" {
+  type        = list(string)
+  description = "Who may reach WireGuard (udp 51820) on the public address of each orchestration server"
+  default     = ["0.0.0.0/0"]
+}
+variable "dns_servers" {
+  type        = list(string)
+  description = "DNS servers set on every VM. Empty: the ones CloudStack hands out (its virtual router)."
+  default     = []
+}
 
 # ----- The lab -----
 variable "lab_password" {

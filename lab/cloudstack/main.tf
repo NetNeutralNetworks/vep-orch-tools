@@ -9,6 +9,12 @@
 #   wan  10.72.0.0/24   the "internet" of the lab: the DAS host, the UNTRUST side of
 #                       each orchestration server and WAN0 of each VEP
 #
+# Each orchestration server has two public addresses of its own, as a public address
+# belongs to one network:
+#   on mgmt   all of it goes to the server (static NAT); SSH, http and https are open
+#   on wan    WireGuard (udp 51820), for VEPs that are not in the lab
+# The VEPs and the DAS host share their network's address, with an SSH port each.
+#
 # The second NIC is added after a VM exists (cloudstack_nic), so the set-up script
 # on each VM waits for it and works out its name itself (cloud-init/*.tftpl).
 #
@@ -39,11 +45,18 @@ locals {
   wan_cidr  = "10.72.0.0/24"
   wan_gw    = cidrhost(local.wan_cidr, 1)
 
+  # The DNS servers of the VMs: the lab's own if given, else what CloudStack hands
+  # out (and, in the UNTRUST namespace, the wan network's router).
+  dns         = join(" ", var.dns_servers)
+  untrust_dns = length(var.dns_servers) > 0 ? var.dns_servers : [local.wan_gw]
+
+  wireguard_port = 51820 # where an orchestration server listens for its VEPs
+
   das = { ip = cidrhost(local.wan_cidr, 10), ssh_port = 2210 }
 
   orchs = {
-    "orch-1" = { mgmt_ip = cidrhost(local.mgmt_cidr, 11), wan_ip = cidrhost(local.wan_cidr, 11), ssh_port = 2211, ipv6_supernet = "fd71:0:0:1::/64", token = var.orch_tokens[0] }
-    "orch-2" = { mgmt_ip = cidrhost(local.mgmt_cidr, 12), wan_ip = cidrhost(local.wan_cidr, 12), ssh_port = 2212, ipv6_supernet = "fd71:0:0:2::/64", token = var.orch_tokens[1] }
+    "orch-1" = { mgmt_ip = cidrhost(local.mgmt_cidr, 11), wan_ip = cidrhost(local.wan_cidr, 11), ipv6_supernet = "fd71:0:0:1::/64", token = var.orch_tokens[0] }
+    "orch-2" = { mgmt_ip = cidrhost(local.mgmt_cidr, 12), wan_ip = cidrhost(local.wan_cidr, 12), ipv6_supernet = "fd71:0:0:2::/64", token = var.orch_tokens[1] }
   }
   veps = {
     "vep-1" = { mgmt_ip = cidrhost(local.mgmt_cidr, 21), wan_ip = cidrhost(local.wan_cidr, 21), ssh_port = 2221 }
@@ -61,9 +74,9 @@ locals {
 
 # ----- Project -----
 resource "cloudstack_project" "lab" {
-  count        = var.create_project ? 1 : 0
-  name         = var.project
-  displaytext  = "VEP lab"
+  count       = var.create_project ? 1 : 0
+  name        = var.project
+  displaytext = "VEP lab"
 }
 
 # ----- Networks -----
@@ -104,14 +117,14 @@ resource "cloudstack_egress_firewall" "wan" {
   }
 }
 
-# SSH to every VM: a port each on the network's public address.
+# SSH to the VEPs and the DAS host: a port each on their network's public address.
 resource "cloudstack_firewall" "mgmt" {
   ip_address_id = cloudstack_network.mgmt.source_nat_ip_id
   managed       = true
   rule {
     cidr_list = var.admin_cidrs
     protocol  = "tcp"
-    ports     = [for vm in local.vms : tostring(vm.ssh_port)]
+    ports     = [for vep in local.veps : tostring(vep.ssh_port)]
   }
 }
 
@@ -129,15 +142,6 @@ resource "cloudstack_port_forward" "mgmt" {
   ip_address_id = cloudstack_network.mgmt.source_nat_ip_id
   managed       = true
 
-  dynamic "forward" {
-    for_each = local.orchs
-    content {
-      protocol           = "tcp"
-      private_port       = 22
-      public_port        = forward.value.ssh_port
-      virtual_machine_id = cloudstack_instance.orch[forward.key].id
-    }
-  }
   dynamic "forward" {
     for_each = local.veps
     content {
@@ -212,6 +216,7 @@ resource "cloudstack_instance" "das" {
 
   user_data = base64encode(templatefile("${path.module}/cloud-init/das.yaml.tftpl", {
     password = var.lab_password
+    dns      = local.dns
     ca_pem   = local.ca_pem
     cert_pem = tls_locally_signed_cert.das.cert_pem
     key_pem  = tls_private_key.das.private_key_pem
@@ -234,6 +239,8 @@ resource "cloudstack_instance" "orch" {
   user_data = base64encode(templatefile("${path.module}/cloud-init/orch.yaml.tftpl", {
     name          = each.key
     password      = var.lab_password
+    dns           = local.dns
+    untrust_dns   = local.untrust_dns
     ca_pem        = local.ca_pem
     repo_url      = local.repo_url
     repo_ref      = var.repo_ref
@@ -253,6 +260,69 @@ resource "cloudstack_nic" "orch_wan" {
   ip_address         = each.value.wan_ip
 }
 
+# A public address on the mgmt network for each orchestration server: every port of
+# it goes to the server. The firewall decides which ones are open.
+resource "cloudstack_ipaddress" "orch_mgmt" {
+  for_each   = local.orchs
+  network_id = cloudstack_network.mgmt.id
+  zone       = var.zone
+  project    = local.project
+}
+
+resource "cloudstack_static_nat" "orch_mgmt" {
+  for_each           = local.orchs
+  ip_address_id      = cloudstack_ipaddress.orch_mgmt[each.key].id
+  virtual_machine_id = cloudstack_instance.orch[each.key].id
+  vm_guest_ip        = each.value.mgmt_ip
+}
+
+resource "cloudstack_firewall" "orch_mgmt" {
+  for_each      = local.orchs
+  ip_address_id = cloudstack_ipaddress.orch_mgmt[each.key].id
+  managed       = true
+  rule {
+    cidr_list = var.admin_cidrs
+    protocol  = "tcp"
+    ports     = ["22", "80", "443"]
+  }
+  depends_on = [cloudstack_static_nat.orch_mgmt]
+}
+
+# And one on the wan network, for WireGuard. A VEP always calls port 51820, so the
+# two servers cannot share one address.
+resource "cloudstack_ipaddress" "orch_wan" {
+  for_each   = local.orchs
+  network_id = cloudstack_network.wan.id
+  zone       = var.zone
+  project    = local.project
+}
+
+resource "cloudstack_firewall" "orch_wan" {
+  for_each      = local.orchs
+  ip_address_id = cloudstack_ipaddress.orch_wan[each.key].id
+  managed       = true
+  rule {
+    cidr_list = var.vep_cidrs
+    protocol  = "udp"
+    ports     = [tostring(local.wireguard_port)]
+  }
+}
+
+# To the address on the wan network: that NIC is in the UNTRUST namespace, where
+# WireGuard listens.
+resource "cloudstack_port_forward" "orch_wan" {
+  for_each      = local.orchs
+  ip_address_id = cloudstack_ipaddress.orch_wan[each.key].id
+  managed       = true
+  forward {
+    protocol           = "udp"
+    private_port       = local.wireguard_port
+    public_port        = local.wireguard_port
+    virtual_machine_id = cloudstack_instance.orch[each.key].id
+    vm_guest_ip        = cloudstack_nic.orch_wan[each.key].ip_address
+  }
+}
+
 # ----- VEPs -----
 resource "cloudstack_instance" "vep" {
   for_each         = local.veps
@@ -269,6 +339,7 @@ resource "cloudstack_instance" "vep" {
   user_data = base64encode(templatefile("${path.module}/cloud-init/vep.yaml.tftpl", {
     name        = each.key
     password    = var.lab_password
+    dns         = local.dns
     ca_pem      = local.ca_pem
     repo_url    = local.repo_url
     repo_ref    = var.repo_ref

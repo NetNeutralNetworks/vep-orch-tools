@@ -3,6 +3,11 @@
 # without their questions. Log: /var/log/cloud-init-output.log
 hostname: vep-lab-${name}
 ssh_pwauth: true
+%{ if dns != "" ~}
+# The lab's own DNS servers, set before any package is fetched (var.dns_servers).
+bootcmd:
+  - [sh, -c, "mkdir -p /etc/systemd/resolved.conf.d && printf '[Resolve]\\nDNS=%s\\nDomains=~.\\n' '${dns}' > /etc/systemd/resolved.conf.d/lab.conf && systemctl restart systemd-resolved"]
+%{ endif ~}
 package_update: true
 packages:
   - wireguard
@@ -75,7 +80,7 @@ write_files:
             via: '${wan_gw}'
           nameservers:
             addresses:
-            - ${wan_gw}
+            - ${join("\n            - ", untrust_dns)}
       NET
 
       git clone -b '${repo_ref}' '${repo_url}' /home/nc-admin/vep-orch-tools

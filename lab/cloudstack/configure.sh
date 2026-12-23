@@ -22,9 +22,9 @@ current_bool() {  # current_bool <name>: true or false as stored, or nothing
   [ -f "$FILE" ] || return 0
   sed -n "s/^$1[[:space:]]*=[[:space:]]*\(true\|false\)[[:space:]]*$/\1/p" "$FILE" | head -1
 }
-current_cidrs() {  # the stored admin_cidrs, as "a, b"
+current_cidrs() {  # current_cidrs <name>: that stored list of ranges, as "a, b"
   [ -f "$FILE" ] || return 0
-  sed -n 's/^admin_cidrs[[:space:]]*=[[:space:]]*\[\(.*\)\][[:space:]]*$/\1/p' "$FILE" | head -1 \
+  sed -n "s/^$1[[:space:]]*=[[:space:]]*\[\(.*\)\][[:space:]]*$/\1/p" "$FILE" | head -1 \
     | tr -d '" ' | sed 's/,/, /g'
 }
 # "\" and '"' are escaped, and so are Terraform's own "${" and "%{".
@@ -89,6 +89,25 @@ ask_cidrs() {  # ask_cidrs <variable> <question> <default>: stores them as "a", 
   done
   printf -v "$1" '%s' "$list"
 }
+ask_addresses() {  # ask_addresses <variable> <question> <default>: IPv4 addresses, or "none"
+  local given parts address ok list
+  while true; do
+    ask given "$2" "${3:-none}"
+    if [ "$given" = none ]; then list=""; break; fi
+    IFS=', ' read -r -a parts <<< "$given"
+    ok=yes list=""
+    for address in "${parts[@]}"; do
+      if valid_cidr "$address/32"; then
+        list+="${list:+, }\"$address\""
+      else
+        echo "  Not an IPv4 address like 1.1.1.1: $address"
+        ok=no
+      fi
+    done
+    if [ "$ok" = yes ] && [ -n "$list" ]; then break; fi
+  done
+  printf -v "$1" '%s' "$list"
+}
 
 [ -f "$FILE" ] && echo "Found $FILE: its values are the defaults."
 
@@ -107,7 +126,9 @@ v="$(current zone)";             ask ZONE "Zone" "${v:-DC0002}"
 v="$(current service_offering)"; ask OFFERING "Service offering for the VMs" "${v:-M Instance}"
 v="$(current server_template)";  ask SERVER_TEMPLATE "Template for the DAS host and orchestration servers" "${v:-Ubuntu Server 24.04 LTS}"
 v="$(current vep_template)";     ask VEP_TEMPLATE "Template for the VEPs (Ubuntu 22.04)" "${v:-Ubuntu Server 22.04 LTS}"
-v="$(current_cidrs)";            ask_cidrs ADMIN_CIDRS "Ranges that may reach the SSH ports (comma separated)" "${v:-10.0.0.0/8, 192.168.0.0/16}"
+v="$(current_cidrs admin_cidrs)"; ask_cidrs ADMIN_CIDRS "Ranges that may reach the SSH ports (comma separated)" "${v:-10.0.0.0/8, 192.168.0.0/16}"
+v="$(current_cidrs vep_cidrs)";   ask_cidrs VEP_CIDRS "Ranges that may reach WireGuard on the orchestration servers" "${v:-0.0.0.0/0}"
+v="$(current_cidrs dns_servers)"; ask_addresses DNS_SERVERS "DNS servers for the VMs (none: what CloudStack hands out)" "$v"
 
 echo "The lab"
 ask_secret LAB_PASSWORD "Password for nc-admin on every VM" "$(current lab_password)"
@@ -131,6 +152,8 @@ service_offering = $(quoted "$OFFERING")
 server_template  = $(quoted "$SERVER_TEMPLATE")
 vep_template     = $(quoted "$VEP_TEMPLATE")
 admin_cidrs      = [$ADMIN_CIDRS]
+vep_cidrs        = [$VEP_CIDRS]
+dns_servers      = [$DNS_SERVERS]
 lab_password     = $(quoted "$LAB_PASSWORD")
 github_pat       = $(quoted "$GITHUB_PAT")
 repo_ref         = $(quoted "$REPO_REF")

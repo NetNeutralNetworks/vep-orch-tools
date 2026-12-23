@@ -3,6 +3,11 @@
 # itself is not installed here.
 hostname: vep-lab-das
 ssh_pwauth: true
+%{ if dns != "" ~}
+# The lab's own DNS servers, set before any package is fetched (var.dns_servers).
+bootcmd:
+  - [sh, -c, "mkdir -p /etc/systemd/resolved.conf.d && printf '[Resolve]\\nDNS=%s\\nDomains=~.\\n' '${dns}' > /etc/systemd/resolved.conf.d/lab.conf && systemctl restart systemd-resolved"]
+%{ endif ~}
 package_update: true
 packages: [docker.io, docker-compose-v2, git]
 
