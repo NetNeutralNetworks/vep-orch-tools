@@ -2,6 +2,7 @@ api_url      = "https://cloudstack.example/client/api"
 api_key      = ""
 secret_key   = ""
 project      = "vep-lab"
+# create_project = true    # make the project here instead of using one that exists
 admin_cidrs  = ["10.0.0.0/8", "192.168.0.0/16"]
 lab_password = ""
 github_pat   = ""

@@ -13,8 +13,13 @@ variable "secret_key" {
 }
 variable "project" {
   type        = string
-  description = "The CloudStack project every VM and network goes into. It must exist."
+  description = "The CloudStack project every VM and network goes into. It must exist, unless create_project is set."
   default     = "vep-lab"
+}
+variable "create_project" {
+  type        = bool
+  description = "Make the project here instead of using one that exists. The API key must be allowed to (allow.user.create.projects), and terraform destroy then removes the project too."
+  default     = false
 }
 variable "zone" {
   type    = string

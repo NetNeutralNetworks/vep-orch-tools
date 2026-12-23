@@ -18,6 +18,10 @@ current_token() {  # current_token <1|2>: that entry of orch_tokens
   sed -n 's/^orch_tokens[[:space:]]*=[[:space:]]*\[\(.*\)\][[:space:]]*$/\1/p' "$FILE" \
     | awk -F'"' -v n="$1" '{print $(2 * n)}'
 }
+current_bool() {  # current_bool <name>: true or false as stored, or nothing
+  [ -f "$FILE" ] || return 0
+  sed -n "s/^$1[[:space:]]*=[[:space:]]*\(true\|false\)[[:space:]]*$/\1/p" "$FILE" | head -1
+}
 current_cidrs() {  # the stored admin_cidrs, as "a, b"
   [ -f "$FILE" ] || return 0
   sed -n 's/^admin_cidrs[[:space:]]*=[[:space:]]*\[\(.*\)\][[:space:]]*$/\1/p' "$FILE" | head -1 \
@@ -47,6 +51,18 @@ ask_secret() {  # ask_secret <variable> <question> <current value> [required]: n
     echo "  A value is needed."
   done
   printf -v "$1" '%s' "$answer"
+}
+ask_yes_no() {  # ask_yes_no <variable> <question> <true|false>: stores true or false
+  local given default=n
+  [ "$3" = true ] && default=y
+  while true; do
+    ask given "$2 (y/n)" "$default"
+    case "$given" in
+      y|Y|yes) printf -v "$1" true; return ;;
+      n|N|no)  printf -v "$1" false; return ;;
+    esac
+    echo "  Answer y or n."
+  done
 }
 valid_cidr() {  # valid_cidr <text>: is it an IPv4 range like 203.0.113.0/24?
   local octet
@@ -85,7 +101,8 @@ case "$ADDRESS" in
 esac
 ask_secret API_KEY "API key" "$(current api_key)"
 ask_secret SECRET_KEY "Secret key" "$(current secret_key)"
-v="$(current project)";          ask PROJECT "Project (must exist)" "${v:-vep-lab}"
+v="$(current project)";          ask PROJECT "Project" "${v:-vep-lab}"
+v="$(current_bool create_project)"; ask_yes_no CREATE_PROJECT "Create this project? Answer n if it exists already" "${v:-false}"
 v="$(current zone)";             ask ZONE "Zone" "${v:-DC0002}"
 v="$(current service_offering)"; ask OFFERING "Service offering for the VMs" "${v:-M Instance}"
 v="$(current server_template)";  ask SERVER_TEMPLATE "Template for the DAS host and orchestration servers" "${v:-Ubuntu Server 24.04 LTS}"
@@ -108,6 +125,7 @@ api_url          = $(quoted "$API_URL")
 api_key          = $(quoted "$API_KEY")
 secret_key       = $(quoted "$SECRET_KEY")
 project          = $(quoted "$PROJECT")
+create_project   = $CREATE_PROJECT
 zone             = $(quoted "$ZONE")
 service_offering = $(quoted "$OFFERING")
 server_template  = $(quoted "$SERVER_TEMPLATE")

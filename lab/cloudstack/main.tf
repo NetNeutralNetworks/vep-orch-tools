@@ -1,5 +1,6 @@
 # A lab in CloudStack: one DAS host, two orchestration servers and two VEPs, all in
-# one project.
+# one project. The project must exist, unless create_project is set: then it is made
+# here, and "terraform destroy" removes it again.
 #
 #   cp terraform.tfvars.example terraform.tfvars    # fill it in
 #   terraform init && terraform apply
@@ -53,6 +54,16 @@ locals {
   repo_url = "https://${var.github_pat == "" ? "" : "x-access-token:${var.github_pat}@"}github.com/NetNeutralNetworks/vep-orch-tools.git"
   das_url  = "https://${local.das.ip}"
   ca_pem   = tls_self_signed_cert.ca.cert_pem
+
+  # Through the resource when the project is made here, so it is there first.
+  project = var.create_project ? cloudstack_project.lab[0].name : var.project
+}
+
+# ----- Project -----
+resource "cloudstack_project" "lab" {
+  count        = var.create_project ? 1 : 0
+  name         = var.project
+  display_text = "VEP lab"
 }
 
 # ----- Networks -----
@@ -61,7 +72,7 @@ resource "cloudstack_network" "mgmt" {
   cidr             = local.mgmt_cidr
   network_offering = var.network_offering
   zone             = var.zone
-  project          = var.project
+  project          = local.project
   source_nat_ip    = true
 }
 
@@ -70,7 +81,7 @@ resource "cloudstack_network" "wan" {
   cidr             = local.wan_cidr
   network_offering = var.network_offering
   zone             = var.zone
-  project          = var.project
+  project          = local.project
   source_nat_ip    = true
 }
 
@@ -194,7 +205,7 @@ resource "cloudstack_instance" "das" {
   network_id       = cloudstack_network.wan.id
   template         = var.server_template
   zone             = var.zone
-  project          = var.project
+  project          = local.project
   ip_address       = local.das.ip
   root_disk_size   = 20
   expunge          = true
@@ -215,7 +226,7 @@ resource "cloudstack_instance" "orch" {
   network_id       = cloudstack_network.mgmt.id
   template         = var.server_template
   zone             = var.zone
-  project          = var.project
+  project          = local.project
   ip_address       = each.value.mgmt_ip
   root_disk_size   = 40
   expunge          = true
@@ -250,7 +261,7 @@ resource "cloudstack_instance" "vep" {
   network_id       = cloudstack_network.mgmt.id
   template         = var.vep_template
   zone             = var.zone
-  project          = var.project
+  project          = local.project
   ip_address       = each.value.mgmt_ip
   root_disk_size   = 40
   expunge          = true
